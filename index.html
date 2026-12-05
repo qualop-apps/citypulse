@@ -5,76 +5,83 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
     <meta name="theme-color" content="#101114">
+    <meta name="description" content="CITYPULSE — Ανακάλυψε τι συμβαίνει στην πόλη σου.">
     <link rel="manifest" href="manifest.json">
-    <title>CityPulse — Εκδηλώσεις & τι να κάνεις στην πόλη σου</title>
-    <meta name="description" content="Βρες εκδηλώσεις, συναυλίες, nightlife, φαγητό και δραστηριότητες σε Πάτρα, Αθήνα και Θεσσαλονίκη. Δωρεάν εφαρμογή από την Qualop Apps.">
-    <link rel="canonical" href="https:/-apps.github.io/cityPulse/">
+    <title>CITYPULSE — Feel your city</title>
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="canonical" href="https://qualop-apps.github.io/cityPulse/">
     <meta name="robots" content="index, follow">
     <meta name="author" content="Qualop Apps">
-
-    <!-- Open Graph (Facebook, Viber, WhatsApp, Messenger) -->
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="CityPulse">
-    <meta property="og:title" content="CityPulse — Η πόλη σου σε κίνηση">
-    <meta property="og:description" content="Εκδηλώσεις, nightlife και δραστηριότητες στην πόλη σου, σε ένα μέρος.">
-    <meta property="og:url" content="https:/qualop-apps.github.io/cityPulse/">
-    <meta property="og:image" content="https:/qualop-apps.github.io/cityPulse/og-image.png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:locale" content="el_GR">
-
-    <!-- X / Twitter -->
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="CityPulse — Η πόλη σου σε κίνηση">
-    <meta name="twitter:description" content="Εκδηλώσεις, nightlife και δραστηριότητες στην πόλη σου.">
-    <meta name="twitter:image" content="https:/qualop-apps.github.io/cityPulse/og-image.png">
-
-    <script type="application/ld+json">
+        <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
       "name": "CityPulse",
-      "url": "https:/qualop-apps.github.io/cityPulse/",
+      "url": "https://qualop-apps.github.io/cityPulse/",
       "description": "Εκδηλώσεις, συναυλίες, nightlife και δραστηριότητες σε Πάτρα, Αθήνα και Θεσσαλονίκη.",
       "applicationCategory": "LifestyleApplication",
       "operatingSystem": "Any",
       "inLanguage": "el",
-      "image": "https:/qualop-apps.github.io/cityPulse/icons/icon-512x512.png",
+      "image": "https://qualop-apps.github.io/cityPulse/icons/icon-512x512.png",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
       "author": { "@type": "Organization", "name": "Qualop Apps" }
     }
     </script>
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="CityPulse">
-    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192x192.png">
-    <link rel="apple-touch-icon" href="icons/icon-192x192.png">
+    <meta name="apple-mobile-web-app-title" content="cityPulse">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+    <link rel="manifest" href="./manifest.json">
+    
 
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js', { scope: './' })
+                navigator.serviceWorker.register('./sw.js')
+                .then(reg => console.log('Service Worker registered!', reg))
                 .catch(err => console.log('Service Worker registration failed:', err));
             });
         }
 
-        // Install prompt: κρατάμε το event και το δείχνουμε στο πρώτο κλικ ΜΕΤΑ που θα έρθει
-        let deferredPrompt = null;
+    </script>
+
+    <script>
+        let deferredPrompt;
+
+        // 1. Check if already running as an installed PWA
         const isInstalled = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
         if (!isInstalled) {
             window.addEventListener('beforeinstallprompt', (e) => {
+                // Prevent Chrome from showing its default mini-infobar
                 e.preventDefault();
+                // Stash the event so it can be triggered via code
                 deferredPrompt = e;
-                document.addEventListener('click', function askInstall() {
-                    if (!deferredPrompt) return;
-                    deferredPrompt.prompt();
-                    deferredPrompt.userChoice.finally(() => { deferredPrompt = null; });
-                }, { once: true });
             });
-            window.addEventListener('appinstalled', () => { deferredPrompt = null; });
+
+            // Trigger download prompt on the very first click anywhere in the app
+            document.addEventListener('click', function triggerInstallOnFirstClick() {
+                if (deferredPrompt) {
+                    deferredPrompt.prompt();
+                    deferredPrompt.userChoice.then((choiceResult) => {
+                        if (choiceResult.outcome === 'accepted') {
+                            console.log('User accepted the PWA install prompt');
+                        }
+                        deferredPrompt = null;
+                    });
+                    // Remove listener so it only tries once per session
+                    document.removeEventListener('click',
+                        triggerInstallOnFirstClick);
+                }
+            }, {
+                once: true
+            });
+        } else {
+            console.log("App is already running in PWA mode. Skipping install prompt.");
         }
     </script>
+
+
+
 
     <!--end manifest-->
     <style>
@@ -1825,7 +1832,7 @@
         async function sendComment(id) {
             const ta = $('#cmText'), btn = $('#cmSend'), text = (ta.value || '').trim();
             if (!currentUser) return; if (!text) { showToast('Γράψε πρώτα κάτι.'); return; }
-            if (!validqualop-apps(currentUser.displayName)) { closeComments(); showToast('Διάλεξε πρώτα qualop-apps.'); askqualop-apps(); return; }
+            if (!validUsername(currentUser.displayName)) { closeComments(); showToast('Διάλεξε πρώτα username.'); askUsername(); return; }
             const m = firebaseModules; btn.disabled = true;
             try {
                 await m.addDoc(m.collection(firebaseDb, 'comments'), { itemId: id, uid: currentUser.uid, authorName: authorName(), text: text.slice(0, CM_MAX), createdAt: m.serverTimestamp() });
@@ -2164,7 +2171,7 @@
                     const o = document.createElement('div');
                     o.id = 'donateOverlay'; o.className = 'donate-overlay';
                     o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'donateTitle');
-                    o.innerHTML = `<div class="donate-box"><div class="donate-head"><div class="donate-icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.8-9.7-9.4C.7 8.2 2.6 4.5 6.2 4.5c2.1 0 3.9 1.1 5.8 3.2 1.9-2.1 3.7-3.2 5.8-3.2 3.6 0 5.5 3.7 3.9 7.1C19.5 16.2 12 21 12 21z"/></svg></div><h2 id="donateTitle">Καλώς ήρθες στο CITYPULSE!</h2><p>Ο λογαριασμός σου δημιουργήθηκε</p></div><div class="donate-body"><p>Το CITYPULSE αναπτύσσεται με μεράκι από την Qualop Apps. Αν σε βοηθά να ανακαλύπτεις την πόλη σου, μπορείς να στηρίξεις την εξέλιξή του με έναν καφέ.</p><a id="donateLink" class="action primary wide" href="https://ko-fi.com" target="_blank" rel="noopener noreferrer"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 8h13v7a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8zM9.5 17.2s-3.4-2.1-3.4-4.5a1.9 1.9 0 0 1 3.4-1.2 1.9 1.9 0 0 1 3.4 1.2c0 2.4-3.4 4.5-3.4 4.5z"/><path d="M16 9.5h1.5a2.5 2.5 0 0 1 0 5H16M7 2.5V5M11 2.5V5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Πήγαινε στο Ko-fi και συνέχισε</span></a><p class="donate-hint">Ανοίγει σε νέα καρτέλα · ko-fi.com</p></div></div>`;
+                    o.innerHTML = `<div class="donate-box"><div class="donate-head"><div class="donate-icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.8-9.7-9.4C.7 8.2 2.6 4.5 6.2 4.5c2.1 0 3.9 1.1 5.8 3.2 1.9-2.1 3.7-3.2 5.8-3.2 3.6 0 5.5 3.7 3.9 7.1C19.5 16.2 12 21 12 21z"/></svg></div><h2 id="donateTitle">Καλώς ήρθες στο CITYPULSE!</h2><p>Ο λογαριασμός σου δημιουργήθηκε</p></div><div class="donate-body"><p>Το CITYPULSE αναπτύσσεται με μεράκι από την Qualop Apps. Αν σε βοηθά να ανακαλύπτεις την πόλη σου, μπορείς να στηρίξεις την εξέλιξή του με έναν καφέ.</p><a id="donateLink" class="action primary wide" href="https://ko-fi.com/qualop" target="_blank" rel="noopener noreferrer"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 8h13v7a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8zM9.5 17.2s-3.4-2.1-3.4-4.5a1.9 1.9 0 0 1 3.4-1.2 1.9 1.9 0 0 1 3.4 1.2c0 2.4-3.4 4.5-3.4 4.5z"/><path d="M16 9.5h1.5a2.5 2.5 0 0 1 0 5H16M7 2.5V5M11 2.5V5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Πήγαινε στο Ko-fi και συνέχισε</span></a><p class="donate-hint">Ανοίγει σε νέα καρτέλα · ko-fi.com/qualop</p></div></div>`;
                     document.body.appendChild(o);
                     document.getElementById('donateLink').addEventListener('click', ()=>o.remove());
                 }
@@ -2176,27 +2183,27 @@
                     const el = $('#authErr'); if (!el)return; el.textContent = t; el.className = 'auth-msg '+(ok?'ok': 'err')}
                 function authBusyState(b) {
                     authBusy = b; $$('#authModal button').forEach(x => x.disabled = b)}
-                const validqualop-apps = v => /^[\p{L}\p{N}._-]{3,30}$/u.test((v || '').trim());
-                function askqualop-apps() {
-                    authMode = 'qualop-apps'; renderAuth(); $('#authOverlay').classList.add('open')}
-                async function savequalop-apps() {
+                const validUsername = v => /^[\p{L}\p{N}._-]{3,30}$/u.test((v || '').trim());
+                function askUsername() {
+                    authMode = 'username'; renderAuth(); $('#authOverlay').classList.add('open')}
+                async function saveUsername() {
                     const name = ($('#aName').value || '').trim();
-                    if (!validqualop-apps(name)) { authErr('Το qualop-apps πρέπει να έχει 3–30 χαρακτήρες (γράμματα, αριθμούς, . _ -), χωρίς κενά.'); return }
+                    if (!validUsername(name)) { authErr('Το username πρέπει να έχει 3–30 χαρακτήρες (γράμματα, αριθμούς, . _ -), χωρίς κενά.'); return }
                     authBusyState(true);
                     try {
                         await authMod.updateProfile(currentUser, { displayName: name });
                         try { await firebaseModules.updateDoc(firebaseModules.doc(firebaseDb, 'users', currentUser.uid), { displayName: name, updatedAt: firebaseModules.serverTimestamp() }) } catch (_) {}
-                        updateAccountBtn(); closeAuth(); showToast('Το qualop-apps αποθηκεύτηκε');
+                        updateAccountBtn(); closeAuth(); showToast('Το username αποθηκεύτηκε');
                     } catch (err) { authErr(authMsg(err)) }
                     finally { authBusyState(false) }
                 }
                 function renderAuth() {
                     const box = $('#authModal'),
                     close = `<button class="close" id="authClose" aria-label="Κλείσιμο">${ic('x')}</button>`;
-                    if (authMode === 'qualop-apps' && currentUser) {
-                        box.innerHTML = `${close}<h2>Διάλεξε qualop-apps</h2><p class="muted-s">Θα εμφανίζεται στα σχόλιά σου.</p><div class="field"><label for="aName">Όνομα χρήστη (qualop-apps)</label><input id="aName" autocomplete="qualop-apps" maxlength="30" placeholder="π.χ. maria_p" value="${esc(validqualop-apps(currentUser.displayName) ? currentUser.displayName : '')}"></div><p id="authErr" class="auth-msg" role="alert"></p><button class="action primary wide" id="savequalop-appsBtn" type="button">Αποθήκευση</button>`;
-                        $('#savequalop-appsBtn').onclick = savequalop-apps;
-                        $('#aName').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); savequalop-apps() } };
+                    if (authMode === 'username' && currentUser) {
+                        box.innerHTML = `${close}<h2>Διάλεξε username</h2><p class="muted-s">Θα εμφανίζεται στα σχόλιά σου.</p><div class="field"><label for="aName">Όνομα χρήστη (username)</label><input id="aName" autocomplete="username" maxlength="30" placeholder="π.χ. maria_p" value="${esc(validUsername(currentUser.displayName) ? currentUser.displayName : '')}"></div><p id="authErr" class="auth-msg" role="alert"></p><button class="action primary wide" id="saveUsernameBtn" type="button">Αποθήκευση</button>`;
+                        $('#saveUsernameBtn').onclick = saveUsername;
+                        $('#aName').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); saveUsername() } };
                     } else if (authMode === 'account' && currentUser) {
                         const n = currentUser.displayName || currentUser.email || '',
                         i = esc(n.trim().charAt(0).toUpperCase());
@@ -2208,7 +2215,7 @@
                                 authBusyState(false)}};
                     } else {
                         const reg = authMode === 'register';
-                        box.innerHTML = `${close}<h2>${reg?'Δημιουργία λογαριασμού': 'Καλώς ήρθες'}</h2><p class="muted-s">Αποθήκευσε αγαπημένα και βρες τα σε κάθε συσκευή.</p><button class="gbtn" id="googleBtn" type="button">${GOOGLE_SVG}Συνέχεια με Google</button><div class="or"><span>ή με email</span></div><form id="authForm" novalidate>${reg?'<div class="field"><label for="aName">Όνομα χρήστη (qualop-apps)</label><input id="aName" autocomplete="qualop-apps" maxlength="30" placeholder="π.χ. maria_p" required></div>': ''}<div class="field"><label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" inputmode="email"></div><div class="field"><label for="aPass">Κωδικός</label><input id="aPass" type="password" autocomplete="${reg?'new-password': 'current-password'}" ${reg?'placeholder="Τουλάχιστον 6 χαρακτήρες"': ''}></div><p id="authErr" class="auth-msg" role="alert"></p><button class="action primary wide" type="submit">${reg?'Εγγραφή': 'Σύνδεση'}</button></form>${reg?'': '<button class="text-btn" id="forgotBtn" type="button">Ξέχασες τον κωδικό;</button>'}<div class="auth-switch">${reg?'Έχεις ήδη λογαριασμό;': 'Δεν έχεις λογαριασμό;'} <button class="text-btn" type="button" data-auth-mode="${reg?'login': 'register'}">${reg?'Σύνδεση': 'Εγγραφή'}</button></div>`;
+                        box.innerHTML = `${close}<h2>${reg?'Δημιουργία λογαριασμού': 'Καλώς ήρθες'}</h2><p class="muted-s">Αποθήκευσε αγαπημένα και βρες τα σε κάθε συσκευή.</p><button class="gbtn" id="googleBtn" type="button">${GOOGLE_SVG}Συνέχεια με Google</button><div class="or"><span>ή με email</span></div><form id="authForm" novalidate>${reg?'<div class="field"><label for="aName">Όνομα χρήστη (username)</label><input id="aName" autocomplete="username" maxlength="30" placeholder="π.χ. maria_p" required></div>': ''}<div class="field"><label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" inputmode="email"></div><div class="field"><label for="aPass">Κωδικός</label><input id="aPass" type="password" autocomplete="${reg?'new-password': 'current-password'}" ${reg?'placeholder="Τουλάχιστον 6 χαρακτήρες"': ''}></div><p id="authErr" class="auth-msg" role="alert"></p><button class="action primary wide" type="submit">${reg?'Εγγραφή': 'Σύνδεση'}</button></form>${reg?'': '<button class="text-btn" id="forgotBtn" type="button">Ξέχασες τον κωδικό;</button>'}<div class="auth-switch">${reg?'Έχεις ήδη λογαριασμό;': 'Δεν έχεις λογαριασμό;'} <button class="text-btn" type="button" data-auth-mode="${reg?'login': 'register'}">${reg?'Σύνδεση': 'Εγγραφή'}</button></div>`;
                         $('#authForm').onsubmit = submitAuth; $('#googleBtn').onclick = googleLogin;
                         const f = $('#forgotBtn'); if (f)f.onclick = resetPass;
                         $$('#authModal [data-auth-mode]').forEach(b => b.onclick = ()=> {
@@ -2224,8 +2231,8 @@
                     if (!email||!pass) {
                         authErr('Συμπλήρωσε email και κωδικό.'); return
                     }
-                    if (reg && !validqualop-apps($('#aName').value)) {
-                        authErr('Το qualop-apps πρέπει να έχει 3–30 χαρακτήρες (γράμματα, αριθμούς, . _ -), χωρίς κενά.'); return
+                    if (reg && !validUsername($('#aName').value)) {
+                        authErr('Το username πρέπει να έχει 3–30 χαρακτήρες (γράμματα, αριθμούς, . _ -), χωρίς κενά.'); return
                     }
                     authBusyState(true);
                     try {
@@ -2252,7 +2259,7 @@
                         const gRes = await authMod.signInWithPopup(auth, new authMod.GoogleAuthProvider()); closeAuth(); showToast('Συνδέθηκες');
                         let isNew = false; try {
                             isNew = !!(authMod.getAdditionalUserInfo && authMod.getAdditionalUserInfo(gRes)?.isNewUser)}catch(_) {}
-                        if (isNew) { askqualop-apps(); showDonateModal() }}
+                        if (isNew) { askUsername(); showDonateModal() }}
                     catch(err) {
                         if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') {
                             try {
@@ -2280,6 +2287,7 @@
                 document.addEventListener('click', e=> {
                     if (e.target.closest('[data-auth-open]'))openAuth('login')});
                 updateAccountBtn(); initAuth();
+                if ('serviceWorker'in navigator && location.protocol.startsWith('http'))window.addEventListener('load', ()=>navigator.serviceWorker.register('./sw.js').catch(()=> {}));
             </script>
             
             <script>
