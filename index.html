@@ -1,0 +1,2361 @@
+<!doctype html>
+<html lang="el">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <meta name="theme-color" content="#101114">
+    <meta name="description" content="CITYPULSE — Ανακάλυψε τι συμβαίνει στην πόλη σου.">
+    <link rel="manifest" href="manifest.json">
+    <title>CITYPULSE — Feel your city</title>
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="canonical" href="https://qualop-apps.github.io/cityPulse/">
+    <meta name="robots" content="index, follow">
+    <meta name="author" content="Qualop Apps">
+        <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "CityPulse",
+      "url": "https://qualop-apps.github.io/cityPulse/",
+      "description": "Εκδηλώσεις, συναυλίες, nightlife και δραστηριότητες σε Πάτρα, Αθήνα και Θεσσαλονίκη.",
+      "applicationCategory": "LifestyleApplication",
+      "operatingSystem": "Any",
+      "inLanguage": "el",
+      "image": "https://qualop-apps.github.io/cityPulse/icons/icon-512x512.png",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+      "author": { "@type": "Organization", "name": "Qualop Apps" }
+    }
+    </script>
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="cityPulse">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+    <link rel="manifest" href="./manifest.json">
+    
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                .then(reg => console.log('Service Worker registered!', reg))
+                .catch(err => console.log('Service Worker registration failed:', err));
+            });
+        }
+
+    </script>
+
+    <script>
+        let deferredPrompt;
+
+        // 1. Check if already running as an installed PWA
+        const isInstalled = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+        if (!isInstalled) {
+            window.addEventListener('beforeinstallprompt', (e) => {
+                // Prevent Chrome from showing its default mini-infobar
+                e.preventDefault();
+                // Stash the event so it can be triggered via code
+                deferredPrompt = e;
+            });
+
+            // Trigger download prompt on the very first click anywhere in the app
+            document.addEventListener('click', function triggerInstallOnFirstClick() {
+                if (deferredPrompt) {
+                    deferredPrompt.prompt();
+                    deferredPrompt.userChoice.then((choiceResult) => {
+                        if (choiceResult.outcome === 'accepted') {
+                            console.log('User accepted the PWA install prompt');
+                        }
+                        deferredPrompt = null;
+                    });
+                    // Remove listener so it only tries once per session
+                    document.removeEventListener('click',
+                        triggerInstallOnFirstClick);
+                }
+            }, {
+                once: true
+            });
+        } else {
+            console.log("App is already running in PWA mode. Skipping install prompt.");
+        }
+    </script>
+
+
+
+
+    <!--end manifest-->
+    <style>
+:root {
+        --bg: #101114;
+        --panel: #191b20;
+        --panel2: #22252c;
+        --text: #f5f5f7;
+        --muted: #a0a4af;
+        --line: #30333b;
+        --primary: #9b8cff;
+        --mint: #45d6b0;
+        --danger: #ff7777;
+        --shadow: 0 18px 50px #0005
+    }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font: 15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif
+        }
+
+        body.light {
+            --bg: #f4f5f8;
+            --panel: #fff;
+            --panel2: #eef0f5;
+            --text: #171922;
+            --muted: #666d7c;
+            --line: #dfe2e9;
+            --primary: #6958df;
+            --mint: #078e70;
+            --shadow: 0 15px 40px #17203a12
+        }
+
+        button,input,select {
+            font: inherit
+        }
+
+        button {
+            cursor: pointer
+        }
+
+        a {
+            color: inherit
+        }
+
+        .app {
+            max-width: 1180px;
+            margin: auto;
+            padding: 0 22px 110px
+        }
+
+        .topbar {
+            height: 76px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--line);
+            position: sticky;
+            top: 0;
+            background: color-mix(in srgb,var(--bg) 90%,transparent);
+            backdrop-filter: blur(18px);
+            z-index: 10
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 850;
+            letter-spacing: 1.6px;
+            font-size: 19px
+        }
+
+        .logo {
+            width: 34px;
+            height: 34px;
+            border-radius: 11px;
+            background: linear-gradient(135deg,var(--primary),var(--mint));
+            display: grid;
+            place-items: center;
+            color: #111;
+            font-weight: 900
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+        .city-select,.icon-btn,.pill,.filter,.nav button,.action {
+            border: 1px solid var(--line);
+            background: var(--panel);
+            color: var(--text);
+            border-radius: 12px;
+            padding: 10px 13px
+        }
+
+        .city-select {
+            font-weight: 650
+        }
+
+        .icon-btn {
+            width: 42px;
+            height: 42px;
+            padding: 0;
+            font-size: 18px
+        }
+
+        .hero {
+            padding: 38px 0 25px;
+            display: grid;
+            grid-template-columns: 1.25fr .75fr;
+            gap: 22px;
+            align-items: stretch
+        }
+
+        .hero-copy {
+            padding: 18px 0
+        }
+
+        .eyebrow {
+            color: var(--mint);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.8px;
+            text-transform: uppercase
+        }
+
+        .hero h1 {
+            font-size: clamp(34px,5vw,58px);
+            line-height: 1.04;
+            letter-spacing: -2.3px;
+            margin: 12px 0
+        }
+
+        .hero p {
+            color: var(--muted);
+            max-width: 510px;
+            margin: 0 0 22px;
+            font-size: 16px
+        }
+
+        .search {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            padding: 7px 12px;
+            border-radius: 15px;
+            max-width: 560px
+        }
+
+        .search input {
+            background: transparent;
+            border: 0;
+            outline: 0;
+            color: var(--text);
+            width: 100%;
+            padding: 8px
+        }
+
+        .hero-card {
+            min-height: 235px;
+            border-radius: 22px;
+            overflow: hidden;
+            position: relative;
+            background: linear-gradient(135deg,#312b5c,#171c2b 55%,#17634f);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            box-shadow: var(--shadow)
+        }
+
+        .hero-card:before {
+            content: "";
+            position: absolute;
+            width: 260px;
+            height: 260px;
+            border-radius: 50%;
+            right: -65px;
+            top: -85px;
+            background: radial-gradient(circle,#9b8cff88,transparent 68%)
+        }
+
+        .hero-card>* {
+            position: relative
+        }
+
+        .hero-card h2 {
+            font-size: 26px;
+            line-height: 1.1;
+            margin: 8px 0
+        }
+
+        .hero-card p {
+            color: #d7d9e3;
+            margin: 0
+        }
+
+        .hero-card .mini {
+            font-size: 11px;
+            letter-spacing: 1px;
+            color: #c7c1ff;
+            font-weight: 800
+        }
+
+        .section-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: end;
+            margin: 28px 0 14px
+        }
+
+        .section-head h2 {
+            font-size: 21px;
+            margin: 0;
+            letter-spacing: -.5px
+        }
+
+        .section-head p {
+            margin: 3px 0 0;
+            color: var(--muted);
+            font-size: 13px
+        }
+
+        .filters {
+            display: flex;
+            gap: 8px;
+            overflow: auto;
+            padding: 2px 0 12px;
+            scrollbar-width: none
+        }
+
+        .filter {
+            white-space: nowrap;
+            padding: 8px 13px;
+            font-size: 13px
+        }
+
+        .filter.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3,minmax(0,1fr));
+            gap: 16px
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            overflow: hidden;
+            transition: .2s;
+            min-width: 0
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow)
+        }
+
+        .cover {
+            height: 155px;
+            background: linear-gradient(135deg,#343b5b,#192c31);
+            position: relative;
+            overflow: hidden
+        }
+
+        .cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block
+        }
+
+        .cover .type {
+            position: absolute;
+            left: 12px;
+            top: 12px;
+            background: #111c;
+            color: white;
+            border: 1px solid #ffffff35;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 11px;
+            backdrop-filter: blur(10px)
+        }
+
+        .fav {
+            position: absolute;
+            right: 11px;
+            top: 11px;
+            width: 35px;
+            height: 35px;
+            border: 0;
+            border-radius: 50%;
+            background: #101114c9;
+            color: white;
+            font-size: 18px
+        }
+
+        .fav.saved {
+            color: #ff829d
+        }
+
+        .card-body {
+            padding: 14px
+        }
+
+        .card h3 {
+            margin: 0 0 7px;
+            font-size: 17px;
+            line-height: 1.25
+        }
+
+        .meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            color: var(--muted);
+            font-size: 12px
+        }
+
+        .card p {
+            color: var(--muted);
+            font-size: 13px;
+            margin: 10px 0 12px;
+            min-height: 39px
+        }
+
+        .card-foot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid var(--line);
+            padding-top: 10px;
+            font-size: 12px
+        }
+
+        .status {
+            color: var(--mint);
+            font-weight: 700
+        }
+
+        .text-btn {
+            border: 0;
+            background: none;
+            color: var(--primary);
+            font-weight: 700;
+            padding: 5px
+        }
+
+        .empty {
+            padding: 35px 20px;
+            text-align: center;
+            border: 1px dashed var(--line);
+            border-radius: 18px;
+            color: var(--muted);
+            grid-column: 1/-1
+        }
+
+        .bottom-nav {
+            position: fixed;
+            z-index: 20;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: color-mix(in srgb,var(--panel) 92%,transparent);
+            border-top: 1px solid var(--line);
+            backdrop-filter: blur(18px);
+            padding: 8px max(14px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom));
+            display: flex;
+            justify-content: center
+        }
+
+        .nav {
+            width: min(650px,100%);
+            display: grid;
+            grid-template-columns: repeat(5,1fr);
+            gap: 5px
+        }
+
+        .nav button {
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            padding: 8px 3px;
+            font-size: 11px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px
+        }
+
+        .nav button span {
+            font-size: 19px
+        }
+
+        .nav button.active {
+            color: var(--primary);
+            background: color-mix(in srgb,var(--primary) 12%,transparent)
+        }
+
+        .page {
+            display: none
+        }
+
+        .page.active {
+            display: block
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            align-items: center;
+            margin: 25px 0 12px
+        }
+
+        .toolbar h1 {
+            font-size: 30px;
+            margin: 0
+        }
+
+        .toolbar select,.toolbar input,.field input,.field textarea,.field select {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            color: var(--text);
+            padding: 11px 12px;
+            border-radius: 11px;
+            outline: none
+        }
+
+        .toolbar select {
+            max-width: 180px
+        }
+
+        .detail-overlay {
+            position: fixed;
+            inset: 0;
+            background: #0009;
+            z-index: 50;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px
+        }
+
+        .detail-overlay.open {
+            display: flex
+        }
+
+        .modal {
+            width: min(620px,100%);
+            max-height: 90vh;
+            overflow: auto;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            box-shadow: var(--shadow)
+        }
+
+        .modal-img {
+            height: 230px;
+            background: linear-gradient(135deg,#343b5b,#192c31);
+            position: relative
+        }
+
+        .modal-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover
+        }
+
+        .modal-content {
+            padding: 22px
+        }
+
+        .modal-content h2 {
+            margin: 8px 0;
+            font-size: 27px
+        }
+
+        .modal-content p {
+            color: var(--muted)
+        }
+
+        .close {
+            position: absolute;
+            right: 14px;
+            top: 14px;
+            background: #111c;
+            color: white;
+            border: 0;
+            border-radius: 50%;
+            width: 38px;
+            height: 38px;
+            font-size: 20px
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 9px;
+            flex-wrap: wrap;
+            margin-top: 18px
+        }
+
+        .action.primary {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white
+        }
+
+        .action {
+            font-weight: 700
+        }
+
+        .field {
+            display: grid;
+            gap: 6px;
+            margin: 12px 0
+        }
+
+        .field label {
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 700
+        }
+
+        .field textarea {
+            min-height: 90px;
+            resize: vertical
+        }
+
+        .notice {
+            font-size: 12px;
+            color: var(--muted);
+            margin: 14px 0
+        }
+
+        .toast {
+            position: fixed;
+            z-index: 80;
+            bottom: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--text);
+            color: var(--bg);
+            padding: 11px 16px;
+            border-radius: 12px;
+            display: none;
+            box-shadow: var(--shadow);
+            font-size: 13px
+        }
+
+        .toast.show {
+            display: block
+        }
+
+        .footer-note {
+            text-align: center;
+            color: var(--muted);
+            font-size: 11px;
+            margin: 30px 0
+        }
+
+        .badge {
+            display: inline-flex;
+            padding: 4px 8px;
+            border-radius: 20px;
+            background: color-mix(in srgb,var(--mint) 13%,transparent);
+            color: var(--mint);
+            font-size: 11px;
+            font-weight: 750
+        }
+
+        .hidden {
+            display: none!important
+        }
+        @media(max-width:760px) {
+            .app {
+                padding: 0 15px 100px
+            }
+
+            .topbar {
+                height: 65px
+            }
+
+            .hero {
+                grid-template-columns: 1fr;
+                padding-top: 24px;
+                gap: 14px
+            }
+
+            .hero-copy {
+                padding: 0
+            }
+
+            .hero-card {
+                min-height: 165px
+            }
+
+            .grid {
+                grid-template-columns: repeat(2,minmax(0,1fr));
+                gap: 11px
+            }
+
+            .cover {
+                height: 125px
+            }
+
+            .card-body {
+                padding: 11px
+            }
+
+            .card h3 {
+                font-size: 15px
+            }
+
+            .card p {
+                font-size: 12px
+            }
+
+            .section-head {
+                margin-top: 22px
+            }
+
+            .toolbar h1 {
+                font-size: 25px
+            }}
+        @media(max-width:430px) {
+            .grid {
+                grid-template-columns: 1fr
+            }
+
+            .cover {
+                height: 175px
+            }
+
+            .top-actions {
+                gap: 6px
+            }
+
+            .city-select {
+                max-width: 142px;
+                padding: 9px;
+                font-size: 12px
+            }
+
+            .brand {
+                font-size: 16px
+            }
+
+            .hero h1 {
+                font-size: 39px
+            }
+
+            .toolbar {
+                align-items: flex-start;
+                flex-direction: column
+            }
+
+            .toolbar select {
+                max-width: none;
+                width: 100%
+            }}
+        .ic {
+            width: 1.15em;
+            height: 1.15em;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.75;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex: none;
+            vertical-align: -.2em
+        }
+        /* ===== UI refinement ===== */
+:root {
+            --accent: #6f5fe8;
+            --radius: 14px
+        }
+
+        body.light {
+            --accent: #5a49d4
+        }
+        body {
+            -webkit-font-smoothing: antialiased
+        }
+:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px
+        }
+        .logo .ic {
+            width: 20px;
+            height: 20px;
+            stroke: #0f1014;
+            stroke-width: 2.2
+        }
+        .brand {
+            font-weight: 800;
+            letter-spacing: 1.2px
+        }
+        .city-wrap {
+            position: relative;
+            display: block
+        }
+        .city-wrap .ic {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--primary);
+            pointer-events: none;
+            width: 16px;
+            height: 16px
+        }
+        .city-select {
+            appearance: none;
+            -webkit-appearance: none;
+            padding: 10px 34px 10px 36px;
+            font-weight: 600;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a0a4af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 11px center
+        }
+        .icon-btn {
+            display: grid;
+            place-items: center;
+            color: var(--muted)
+        }
+
+        .icon-btn:hover {
+            color: var(--text)
+        }
+
+        .icon-btn .ic {
+            width: 19px;
+            height: 19px
+        }
+        .icon-btn .moon {
+            display: none
+        }
+
+        body.light .icon-btn .sun {
+            display: none
+        }
+
+        body.light .icon-btn .moon {
+            display: block
+        }
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-transform: none;
+            letter-spacing: 0;
+            font-size: 13px;
+            font-weight: 600
+        }
+        .eyebrow .ic {
+            width: 15px;
+            height: 15px
+        }
+        .hero h1 {
+            letter-spacing: -1.8px
+        }
+        .search {
+            transition: border-color .15s
+        }
+
+        .search:focus-within {
+            border-color: var(--primary)
+        }
+        .search .s-ic {
+            display: grid;
+            place-items: center;
+            color: var(--muted)
+        }
+        .kbd {
+            white-space: nowrap;
+            flex: none;
+            font: 600 11px/1 inherit;
+            color: var(--muted);
+            border: 1px solid var(--line);
+            border-bottom-width: 2px;
+            border-radius: 6px;
+            padding: 4px 6px;
+            background: var(--panel2)
+        }
+        @media(pointer:coarse) {
+            .kbd {
+                display: none
+            }}
+        .mini {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            letter-spacing: 0;
+            font-weight: 700;
+            color: #d4cfff
+        }
+
+        .mini .ic {
+            width: 15px;
+            height: 15px
+        }
+        .section-head h2 {
+            letter-spacing: -.3px
+        }
+        .filter {
+            transition: background .15s,border-color .15s
+        }
+
+        .filter:hover {
+            border-color: var(--primary)
+        }
+        .filter.active,.action.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff
+        }
+        .card {
+            border-radius: var(--radius);
+            transition: border-color .15s,box-shadow .15s
+        }
+        .card:hover {
+            transform: none;
+            box-shadow: var(--shadow);
+            border-color: color-mix(in srgb,var(--primary) 45%,var(--line))
+        }
+        .cover .type {
+            font-weight: 600;
+            letter-spacing: 0
+        }
+        .fav {
+            display: grid;
+            place-items: center;
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            transition: transform .15s,color .15s
+        }
+        .fav .ic {
+            width: 17px;
+            height: 17px
+        }
+
+        .fav:hover {
+            transform: scale(1.08)
+        }
+        .fav.saved {
+            color: #ff6b8b
+        }
+
+        .fav.saved .ic {
+            fill: currentColor
+        }
+        .meta span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px
+        }
+
+        .meta .ic {
+            width: 14px;
+            height: 14px;
+            color: var(--primary)
+        }
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: 600
+        }
+
+        .status .ic {
+            width: 15px;
+            height: 15px
+        }
+        .text-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            font-weight: 600
+        }
+
+        .text-btn .ic {
+            width: 16px;
+            height: 16px;
+            transition: transform .15s
+        }
+
+        .text-btn:hover .ic {
+            transform: translateX(2px)
+        }
+        .empty .ic {
+            display: block;
+            width: 28px;
+            height: 28px;
+            margin: 0 auto 10px;
+            opacity: .6
+        }
+        .nav button {
+            gap: 4px;
+            border-radius: 12px;
+            transition: color .15s,background .15s
+        }
+        .nav button .ic {
+            width: 22px;
+            height: 22px
+        }
+
+        .nav button em {
+            font-style: normal;
+            font-weight: 600
+        }
+        .close {
+            display: grid;
+            place-items: center;
+            padding: 0
+        }
+
+        .close .ic {
+            width: 18px;
+            height: 18px
+        }
+        .action {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600
+        }
+
+        .action .ic {
+            width: 17px;
+            height: 17px
+        }
+
+        .action .ic.on {
+            fill: currentColor
+        }
+        .modal {
+            border-radius: 20px
+        }
+        .toolbar h1 {
+            letter-spacing: -.5px
+        }
+        @media(prefers-reduced-motion:reduce) {
+            * {
+                transition: none!important;
+                scroll-behavior: auto!important
+            }}
+
+
+        /* ===== Ko-fi support modal (non-dismissable until the link is visited) ===== */
+        .donate-overlay {
+            position: fixed;
+            inset: 0;
+            background: #000a;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px
+        }
+        .donate-box {
+            width: min(420px,100%);
+            background: var(--panel);
+            color: var(--text);
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            animation: donatePop .35s ease-out both
+        }
+        .donate-head {
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+            padding: 28px 22px 22px;
+            color: #fff;
+            background: linear-gradient(135deg,var(--primary),var(--mint))
+        }
+        .donate-head::before, .donate-head::after {
+            content: "";
+            position: absolute;
+            border-radius: 50%;
+            background: #ffffff24
+        }
+        .donate-head::before { width: 150px; height: 150px; top: -55px; right: -45px }
+        .donate-head::after { width: 110px; height: 110px; bottom: -50px; left: -30px }
+        .donate-icon {
+            position: relative;
+            width: 62px;
+            height: 62px;
+            margin: 0 auto 12px;
+            border-radius: 20px;
+            display: grid;
+            place-items: center;
+            background: #ffffff2e;
+            animation: donateBeat 1.6s ease-in-out infinite
+        }
+        .donate-head h2 { position: relative; margin: 0; font-size: 21px; letter-spacing: -.3px; color: #fff }
+        .donate-head p { position: relative; margin: 4px 0 0; font-size: 13px; opacity: .92; color: #fff }
+        .donate-body { padding: 22px; text-align: center }
+        .donate-body p { margin: 0; color: var(--muted); line-height: 1.55; font-size: 14.5px }
+        .donate-body a.action {
+            margin-top: 20px;
+            text-decoration: none;
+            justify-content: center
+        }
+        .donate-body .donate-hint { margin-top: 10px; font-size: 11.5px; opacity: .85 }
+        @keyframes donatePop { from { opacity: 0; transform: translateY(16px) scale(.96) } to { opacity: 1; transform: none } }
+        @keyframes donateBeat { 0%,100% { transform: scale(1) } 15% { transform: scale(1.14) } 30% { transform: scale(1) } 45% { transform: scale(1.09) } }
+
+        /* ===== Account ===== */
+        .icon-btn.signed {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            font-weight: 700;
+            font-size: 15px
+        }
+        .icon-btn.signed:hover {
+            color: #fff
+        }
+        .auth-modal {
+            width: min(420px,100%);
+            padding: 26px;
+            position: relative
+        }
+        .auth-modal h2 {
+            margin: 0 0 4px;
+            font-size: 24px;
+            letter-spacing: -.4px;
+            padding-right: 40px
+        }
+        .muted-s {
+            color: var(--muted);
+            font-size: 13px;
+            margin: 0 0 18px
+        }
+        .auth-modal .close {
+            top: 16px;
+            right: 16px
+        }
+        .gbtn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--line);
+            background: var(--panel2);
+            color: var(--text);
+            font-weight: 600
+        }
+        .gbtn:hover {
+            border-color: var(--primary)
+        }
+        .or {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--muted);
+            font-size: 12px;
+            margin: 16px 0 4px
+        }
+        .or:before,.or:after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--line)
+        }
+        .auth-modal .field {
+            margin: 10px 0
+        }
+        .auth-modal .field input {
+            width: 100%
+        }
+        .auth-msg {
+            min-height: 20px;
+            margin: 6px 0 10px;
+            font-size: 13px
+        }
+        .auth-msg.err {
+            color: var(--danger)
+        }
+
+        .auth-msg.ok {
+            color: var(--mint)
+        }
+        .action.wide {
+            width: 100%;
+            justify-content: center;
+            padding: 12px
+        }
+        .auth-switch {
+            margin-top: 14px;
+            font-size: 13px;
+            color: var(--muted);
+            text-align: center
+        }
+        .auth-modal .text-btn {
+            padding: 4px 2px
+        }
+        #forgotBtn {
+            display: block;
+            margin: 12px auto 0;
+            font-weight: 500;
+            color: var(--muted)
+        }
+        .acct-head {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 6px;
+            padding-right: 40px
+        }
+        .acct-head .muted-s {
+            margin: 2px 0 0
+        }
+        .avatar {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-weight: 700;
+            font-size: 19px;
+            flex: none
+        }
+        .hint-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            border: 1px solid var(--line);
+            background: var(--panel);
+            border-radius: var(--radius);
+            padding: 12px 14px;
+            margin: 0 0 14px;
+            color: var(--muted);
+            font-size: 13px
+        }
+        button:disabled {
+            opacity: .6;
+            cursor: not-allowed
+        }
+        @media(max-width:430px) {
+            .city-wrap {
+                min-width: 0
+            }
+
+            .city-select {
+                max-width: 112px;
+                padding: 9px 26px 9px 30px;
+                font-size: 13px;
+                background-position: right 8px center
+            }
+
+            .city-wrap .ic {
+                left: 9px
+            }
+
+            .top-actions {
+                gap: 6px
+            }
+
+            .icon-btn {
+                width: 40px;
+                height: 40px;
+                flex: none
+            }
+
+            .brand {
+                font-size: 15px;
+                gap: 8px
+            }}
+
+        /* ===== Likes, comments & business avatar ===== */
+        .card h3.card-title,.modal-content h2.card-title{display:flex;align-items:center;gap:8px}
+        .org-ava{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--line);background:var(--panel2)}
+        .modal-content h2 .org-ava{width:30px;height:30px}
+        .card-social,.detail-social{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+        .detail-social{margin:14px 0 0}
+        .soc-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}
+        .soc-btn:hover{color:var(--text);border-color:var(--primary)}
+        .soc-btn .ic{width:15px;height:15px}
+        .soc-btn.on{color:var(--primary);border-color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,var(--panel2))}
+        .soc-btn.on .ic{fill:currentColor}
+        .comments-modal{width:min(560px,100%);display:flex;flex-direction:column;position:relative;padding:0;overflow:hidden;max-height:90vh}
+        .cm-header{padding:22px 24px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--primary) 8%,var(--panel)),var(--panel))}
+        .cm-title-row{display:flex;align-items:center;gap:10px;padding-right:40px}
+        .cm-title-row h2{margin:0;font-size:20px;letter-spacing:-.3px}
+        .cm-badge{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 8px;border-radius:999px;background:color-mix(in srgb,var(--primary) 16%,transparent);color:var(--primary);font-size:12px;font-weight:700}
+        .cm-sub{margin:6px 0 0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:40px}
+        .comments-modal .close{top:16px;right:16px}
+        .cm-list{display:flex;flex-direction:column;gap:2px;padding:8px 12px;overflow-y:auto;flex:1;min-height:140px;max-height:44vh;scrollbar-width:thin}
+        .cm{display:flex;gap:12px;padding:12px;border-radius:14px;transition:background .15s}
+        .cm:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
+        .cm-ava{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;text-transform:uppercase;box-shadow:0 0 0 2px var(--panel)}
+        .cm-body{flex:1;min-width:0}
+        .cm-head{display:flex;align-items:baseline;gap:8px;font-size:12px;color:var(--muted)}
+        .cm-head strong{color:var(--text);font-size:14px;font-weight:650}
+        .cm-me{font-size:10.5px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--primary);background:color-mix(in srgb,var(--primary) 14%,transparent);padding:1px 7px;border-radius:999px;align-self:center}
+        .cm-time{margin-left:auto;white-space:nowrap}
+        .cm p{margin:4px 0 0;font-size:14.5px;line-height:1.5;color:var(--text);white-space:pre-wrap;word-break:break-word}
+        .cm-del{border:0;background:none;color:var(--muted);font-size:12px;cursor:pointer;padding:4px 0 0;font-family:inherit;opacity:.8}
+        .cm-del:hover{color:var(--danger);opacity:1}
+        .cm-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:30px 16px;color:var(--muted);font-size:14px}
+        .cm-empty .ic{width:34px;height:34px;opacity:.5}
+        .cm-empty b{color:var(--text);font-size:15px}
+        .cm-footer{padding:14px 20px 18px;border-top:1px solid var(--line);background:var(--panel)}
+        .cm-hint{margin:0 0 8px;font-size:12.5px;color:var(--muted)}
+        .cm-box{display:flex;align-items:flex-end;gap:10px;border:1px solid var(--line);background:var(--panel2);border-radius:16px;padding:8px 8px 8px 14px;transition:border-color .15s,box-shadow .15s}
+        .cm-box:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 20%,transparent)}
+        .cm-box textarea{flex:1;min-height:24px;max-height:110px;resize:none;border:0;outline:0;background:transparent;color:var(--text);padding:6px 0;font:inherit;font-size:14.5px;line-height:1.45}
+        .cm-box textarea::placeholder{color:var(--muted)}
+        .cm-send{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;background:var(--primary);color:#fff;font-weight:650;font-size:13.5px;padding:9px 14px;cursor:pointer;font-family:inherit;transition:filter .15s,opacity .15s}
+        .cm-send:hover{filter:brightness(1.08)}
+        .cm-send:disabled{opacity:.45;cursor:not-allowed;filter:none}
+        .cm-send .ic{width:16px;height:16px}
+        .cm-count{display:flex;justify-content:flex-end;font-size:11.5px;color:var(--muted);margin-top:6px}
+        .cm-count.warn{color:#e6a23c}.cm-count.max{color:var(--danger)}
+        .cm-login{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px dashed var(--line);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--muted)}
+        @media(max-width:480px){.cm-send span{display:none}.cm-header{padding:18px 18px 14px}.cm-list{padding:6px 6px}}
+
+        /* ===== Loading screen ===== */
+        .cp-loader{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--bg);transition:opacity .35s ease,visibility .35s}
+        .cp-loader.done{opacity:0;visibility:hidden;pointer-events:none}
+        .cp-loader-box{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
+        .cp-loader-logo{position:relative;width:64px;height:64px;display:grid;place-items:center;border-radius:20px;background:var(--primary);color:#fff;box-shadow:0 12px 34px color-mix(in srgb,var(--primary) 45%,transparent);animation:cpPulse 1.6s ease-in-out infinite}
+        .cp-loader-logo svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+        .cp-loader-name{font-size:18px;font-weight:700;letter-spacing:.2px;color:var(--text)}
+        .cp-loader-text{font-size:13px;color:var(--muted);margin-top:-10px}
+        .cp-loader-bar{width:150px;height:4px;border-radius:999px;background:color-mix(in srgb,var(--text) 12%,transparent);overflow:hidden}
+        .cp-loader-bar::after{content:"";display:block;width:40%;height:100%;border-radius:inherit;background:var(--primary);animation:cpSlide 1.2s ease-in-out infinite}
+        @keyframes cpSlide{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+        @keyframes cpPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+        </style>
+</head>
+<body>
+    <div class="cp-loader" id="cpLoader" role="status" aria-live="polite" aria-label="Φόρτωση">
+        <div class="cp-loader-box">
+            <div class="cp-loader-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg></div>
+            <div class="cp-loader-name">CITYPULSE</div>
+            <div class="cp-loader-bar"></div>
+            <div class="cp-loader-text">Φόρτωση…</div>
+        </div>
+    </div>
+    <script>
+        (function(){var need={auth:1,data:1},t=setTimeout(finish,12000);
+        function finish(){clearTimeout(t);var l=document.getElementById('cpLoader');if(!l||l.classList.contains('done'))return;l.classList.add('done');setTimeout(function(){l.remove()},500)}
+        window.cpReady=function(k){delete need[k];if(!need.auth&&!need.data)finish()}})();
+    </script>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21" /></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" /></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3Z" /></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z" /></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" /><path d="M9 22V12h6v10" /></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></symbol><symbol id="i-verified" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13" /></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" /></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></symbol><symbol id="i-like" viewBox="0 0 24 24"><path d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" /></symbol><symbol id="i-comment" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol></defs></svg><div class="app">
+        <header class="topbar">
+            <div class="brand">
+                <div class="logo">
+                    <svg class="ic" aria-hidden="true"><use href="#i-pulse" /></svg>
+                </div>
+                <span>CITYPULSE</span>
+            </div>
+            <div class="top-actions">
+                <label class="city-wrap"><svg class="ic" aria-hidden="true"><use href="#i-pin" /></svg><select id="citySelect" class="city-select" aria-label="Επιλογή πόλης"><option value="patras">Πάτρα</option><option value="athens">Αθήνα</option><option value="thessaloniki">Θεσσαλονίκη</option></select></label><button class="icon-btn" id="accountBtn" title="Λογαριασμός" aria-label="Σύνδεση"></button><button class="icon-btn" id="themeBtn" title="Αλλαγή θέματος" aria-label="Αλλαγή θέματος"><svg class="ic sun" aria-hidden="true"><use href="#i-sun" /></svg><svg class="ic moon" aria-hidden="true"><use href="#i-moon" /></svg></button>
+            </div>
+        </header>
+        <main>
+            <section id="discoverPage" class="page active">
+                <div class="hero">
+                    <div class="hero-copy">
+                        <div class="eyebrow">
+                            <svg class="ic" aria-hidden="true"><use href="#i-pin" /></svg><span id="cityLabel">Πάτρα</span>
+                        </div>
+                        <h1>Η πόλη σου.<br><span style="color:var(--primary)">Σε κίνηση.</span></h1><p>
+                            Ανακάλυψε εκδηλώσεις, δραστηριότητες και μέρη που αξίζει να γνωρίσεις.
+                        </p>
+                        <div class="search">
+                            <span class="s-ic"><svg class="ic" aria-hidden="true"><use href="#i-search" /></svg></span><input id="mainSearch" placeholder="Τι ψάχνεις στην πόλη σου;" autocomplete="off"><kbd class="kbd">⌘ K</kbd>
+                        </div>
+                    </div>
+                    <div class="hero-card">
+                        <div class="mini">
+                            <svg class="ic" aria-hidden="true"><use href="#i-pulse" /></svg>Η πόλη τώρα
+                        </div>
+                        <h2>Μην χάνεις<br>όσα συμβαίνουν.</h2><p>
+                            Ιδέες για σήμερα, απόψε και τις επόμενες ημέρες.
+                        </p>
+                    </div>
+                </div>
+                <div class="section-head">
+                    <div>
+                        <h2>Ανακάλυψε</h2><p>
+                            Επιλογές για κάθε διάθεση
+                        </p>
+                    </div>
+                    <span class="badge">Live city guide</span>
+                </div>
+                <div class="filters" id="discoverFilters">
+                    <button class="filter active" data-filter="all">Όλα</button><button class="filter" data-filter="music">Μουσική</button><button class="filter" data-filter="nightlife">Nightlife</button><button class="filter" data-filter="culture">Πολιτισμός</button><button class="filter" data-filter="food">Φαγητό</button><button class="filter" data-filter="family">Οικογένεια</button><button class="filter" data-filter="outdoor">Outdoor</button>
+                </div>
+                <div class="section-head">
+                    <div>
+                        <h2>Συμβαίνουν στην πόλη</h2><p>
+                            Επιλεγμένο περιεχόμενο για εσένα
+                        </p>
+                    </div>
+                    <button class="text-btn" data-go="events">Όλα τα events<svg class="ic" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+                </div>
+                <div id="discoverGrid" class="grid"></div>
+                <div class="section-head">
+                    <div>
+                        <h2>Ιδέες για έξοδο</h2><p>
+                            Χώροι και δραστηριότητες
+                        </p>
+                    </div>
+                    <button class="text-btn" data-go="explore">Εξερεύνηση<svg class="ic" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+                </div>
+                <div id="activityGrid" class="grid"></div>
+            </section>
+            <section id="eventsPage" class="page">
+                <div class="toolbar">
+                    <div>
+                        <h1>Εκδηλώσεις</h1>
+                    </div>
+                    <select id="eventFilter"><option value="all">Όλες οι κατηγορίες</option><option value="music">Μουσική</option><option value="culture">Πολιτισμός</option><option value="nightlife">Nightlife</option><option value="family">Οικογένεια</option><option value="food">Φαγητό</option></select>
+                </div>
+                <div class="filters">
+                    <button class="filter active" data-period="all">Όλες</button><button class="filter" data-period="today">Σήμερα</button><button class="filter" data-period="week">Αυτή την εβδομάδα</button>
+                </div>
+                <div id="eventsGrid" class="grid"></div>
+            </section>
+            <section id="tonightPage" class="page">
+                <div class="toolbar">
+                    <div>
+                        <h1>Tonight</h1>
+                    </div>
+                </div>
+                <p style="color:var(--muted)">
+                    Ιδέες για τη βραδινή σου έξοδο.
+                </p>
+                <div id="tonightGrid" class="grid"></div>
+            </section>
+            <section id="explorePage" class="page">
+                <div class="toolbar">
+                    <div>
+                        <h1>Explore</h1>
+                    </div>
+                </div>
+                <p style="color:var(--muted)">
+                    Ανακάλυψε χώρους και δραστηριότητες, οποιαδήποτε μέρα.
+                </p>
+                <div id="exploreGrid" class="grid"></div>
+            </section>
+            <section id="savedPage" class="page">
+                <div class="toolbar">
+                    <div>
+                        <h1>Αποθηκευμένα</h1>
+                    </div>
+                </div>
+                <p style="color:var(--muted)">
+                    Όσα θέλεις να θυμάσαι και να επισκεφθείς.
+                </p>
+                <div id="savedHint"></div>
+                <div id="savedGrid" class="grid"></div>
+            </section>
+        </main><div class="footer-note">
+            CITYPULSE · Ανακάλυψε περισσότερα στην πόλη σου<br>Περιεχόμενο από συνεργάτες και ανοιχτές πηγές (OpenStreetMap, Wikipedia).
+        </div>
+    </div>
+    <nav class="bottom-nav">
+        <div class="nav">
+            <button class="active" data-page="discover"><svg class="ic" aria-hidden="true"><use href="#i-home" /></svg><em>Discover</em></button><button data-page="events"><svg class="ic" aria-hidden="true"><use href="#i-calendar" /></svg><em>Events</em></button><button data-page="tonight"><svg class="ic" aria-hidden="true"><use href="#i-moon" /></svg><em>Tonight</em></button><button data-page="explore"><svg class="ic" aria-hidden="true"><use href="#i-compass" /></svg><em>Explore</em></button><button data-page="saved"><svg class="ic" aria-hidden="true"><use href="#i-heart" /></svg><em>Saved</em></button>
+        </div>
+    </nav>
+    <div class="detail-overlay" id="detailOverlay">
+        <div class="modal" id="detailModal"></div>
+    </div>
+    <div class="detail-overlay" id="authOverlay">
+        <div class="modal auth-modal" id="authModal"></div>
+    </div>
+    <div class="detail-overlay" id="commentsOverlay">
+        <div class="modal comments-modal" id="commentsModal"></div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script src="./live-sources.js"></script>
+    <script>
+        /* CITYPULSE MVP. Firebase connection is optional; configure firebaseConfig below to enable cloud data. */
+        const firebaseConfig = {
+            apiKey: "AIzaSyBwrH5nxh64PzFh7j-1iYvMNDbkEoP2xAc",
+            authDomain: "citypulse-499fb.firebaseapp.com",
+            projectId: "citypulse-499fb",
+            storageBucket: "citypulse-499fb.firebasestorage.app",
+            messagingSenderId: "429927178137",
+            appId: "1:429927178137:web:debc65e049378a84777d08",
+            measurementId: "G-HPPZ4ZX4V4"
+        };
+        const DEMO = {
+            patras: [{
+                id: 'p1',
+                type: 'event',
+                title: 'Βραδιά ζωντανής μουσικής',
+                category: 'music',
+                categoryLabel: 'Μουσική',
+                dateOffset: 0,
+                time: '21:30',
+                venue: 'Κέντρο Πάτρας',
+                description: 'Μια μουσική βραδιά με ακουστικές διασκευές και χαλαρή ατμόσφαιρα. Ενδεικτική καταχώριση για δοκιμή της εφαρμογής.',
+                price: 'Πληροφορίες στον διοργανωτή',
+                image: 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=900&q=80',
+                verified: false
+            },
+                {
+                    id: 'p2',
+                    type: 'event',
+                    title: 'Βραδιά κινηματογράφου',
+                    category: 'culture',
+                    categoryLabel: 'Πολιτισμός',
+                    dateOffset: 1,
+                    time: '20:00',
+                    venue: 'Πάτρα',
+                    description: 'Προβολή ταινίας και συζήτηση. Ενδεικτικό περιεχόμενο demo.',
+                    price: 'Δείτε λεπτομέρειες',
+                    image: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=900&q=80',
+                    verified: false
+                },
+                {
+                    id: 'p3',
+                    type: 'event',
+                    title: 'DJ Set & City Night',
+                    category: 'nightlife',
+                    categoryLabel: 'Nightlife',
+                    dateOffset: 0,
+                    time: '23:00',
+                    venue: 'Κέντρο Πάτρας',
+                    description: 'Μουσική και βραδινή έξοδος με DJ set. Ενδεικτική καταχώριση demo.',
+                    price: 'Πληροφορίες στον χώρο',
+                    image: 'https://images.unsplash.com/photo-1571266028243-d220c9c3b4b1?w=900&q=80',
+                    verified: false
+                },
+                {
+                    id: 'p4',
+                    type: 'event',
+                    title: 'Street Food Weekend',
+                    category: 'food',
+                    categoryLabel: 'Φαγητό',
+                    dateOffset: 3,
+                    time: '18:00',
+                    venue: 'Πάτρα',
+                    description: 'Γεύσεις, street food και μουσική σε μια υπαίθρια εμπειρία. Ενδεικτικό περιεχόμενο demo.',
+                    price: 'Ελεύθερη είσοδος · demo',
+                    image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=900&q=80',
+                    verified: false
+                },
+                {
+                    id: 'p5',
+                    type: 'event',
+                    title: 'Δημιουργικό εργαστήρι για παιδιά',
+                    category: 'family',
+                    categoryLabel: 'Οικογένεια',
+                    dateOffset: 5,
+                    time: '11:00',
+                    venue: 'Πάτρα',
+                    description: 'Δραστηριότητα για παιδιά και οικογένειες. Ενδεικτική καταχώριση demo.',
+                    price: 'Απαιτείται κράτηση',
+                    image: 'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?w=900&q=80',
+                    verified: false
+                },
+                {
+                    id: 'p6',
+                    type: 'activity',
+                    title: 'Περίπατος στην παραλιακή',
+                    category: 'outdoor',
+                    categoryLabel: 'Outdoor',
+                    venue: 'Παραλιακή Πάτρας',
+                    description: 'Μια χαλαρή διαδρομή δίπλα στη θάλασσα για περπάτημα και χαλάρωση.',
+                    price: 'Δωρεάν',
+                    image: 'https://images.unsplash.com/photo-1473116763249-2faaef81ccda?w=900&q=80'
+                },
+                {
+                    id: 'p7',
+                    type: 'activity',
+                    title: 'Escape room experience',
+                    category: 'activity',
+                    categoryLabel: 'Δραστηριότητα',
+                    venue: 'Πάτρα',
+                    description: 'Ομαδική εμπειρία γρίφων και αποστολών. Η καταχώριση είναι ενδεικτική.',
+                    price: 'Επικοινωνία με τον χώρο',
+                    image: 'https://images.unsplash.com/photo-1511882150382-421056c89033?w=900&q=80'
+                },
+                {
+                    id: 'p8',
+                    type: 'activity',
+                    title: 'Καφέ με θέα',
+                    category: 'food',
+                    categoryLabel: 'Φαγητό',
+                    venue: 'Πάτρα',
+                    description: 'Ιδέα για χαλαρό καφέ και συνάντηση με φίλους.',
+                    price: 'Ανάλογα με την παραγγελία',
+                    image: 'https://images.unsplash.com/photo-1445116572660-236099ec97a0?w=900&q=80'
+                }],
+            athens: [{
+                id: 'a1',
+                type: 'event',
+                title: 'Live μουσική στην πόλη',
+                category: 'music',
+                categoryLabel: 'Μουσική',
+                dateOffset: 0,
+                time: '21:00',
+                venue: 'Κέντρο Αθήνας',
+                description: 'Ενδεικτική εκδήλωση demo για την Αθήνα.',
+                price: 'Demo',
+                image: 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=900&q=80'
+            },
+                {
+                    id: 'a2',
+                    type: 'event',
+                    title: 'Νυχτερινή πολιτιστική βόλτα',
+                    category: 'culture',
+                    categoryLabel: 'Πολιτισμός',
+                    dateOffset: 2,
+                    time: '19:30',
+                    venue: 'Αθήνα',
+                    description: 'Ενδεικτική πολιτιστική δραστηριότητα.',
+                    price: 'Demo',
+                    image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900&q=80'
+                },
+                {
+                    id: 'a3',
+                    type: 'activity',
+                    title: 'Urban food discovery',
+                    category: 'food',
+                    categoryLabel: 'Φαγητό',
+                    venue: 'Αθήνα',
+                    description: 'Ιδέα για γαστρονομική εξερεύνηση.',
+                    price: 'Demo',
+                    image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=900&q=80'
+                }],
+            thessaloniki: [{
+                id: 't1',
+                type: 'event',
+                title: 'Μουσική βραδιά',
+                category: 'music',
+                categoryLabel: 'Μουσική',
+                dateOffset: 1,
+                time: '21:00',
+                venue: 'Κέντρο Θεσσαλονίκης',
+                description: 'Ενδεικτική εκδήλωση demo για τη Θεσσαλονίκη.',
+                price: 'Demo',
+                image: 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=900&q=80'
+            },
+                {
+                    id: 't2',
+                    type: 'event',
+                    title: 'Food & city weekend',
+                    category: 'food',
+                    categoryLabel: 'Φαγητό',
+                    dateOffset: 4,
+                    time: '18:00',
+                    venue: 'Θεσσαλονίκη',
+                    description: 'Ενδεικτική γαστρονομική δραστηριότητα.',
+                    price: 'Demo',
+                    image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=900&q=80'
+                },
+                {
+                    id: 't3',
+                    type: 'activity',
+                    title: 'Παραθαλάσσιος περίπατος',
+                    category: 'outdoor',
+                    categoryLabel: 'Outdoor',
+                    venue: 'Παραλία Θεσσαλονίκης',
+                    description: 'Ιδέα για βόλτα δίπλα στη θάλασσα.',
+                    price: 'Δωρεάν',
+                    image: 'https://images.unsplash.com/photo-1473116763249-2faaef81ccda?w=900&q=80'
+                }]
+        };
+        const cityNames = {
+            patras: 'Πάτρα',
+            athens: 'Αθήνα',
+            thessaloniki: 'Θεσσαλονίκη'
+        };
+        let city = localStorage.getItem('cp_city') || 'patras', activeFilter = 'all', period = 'all', searchTerm = '', dataSource = 'demo', events = []; let firebaseDb = null, firebaseModules = null; let firestoreCitiesLoaded = false;
+        let favorites = new Set(JSON.parse(localStorage.getItem('cp_favorites') || '[]'));
+        const social = { counts: {}, myLikes: new Set(), queued: new Set(), likeBusy: new Set(), obs: null };
+        const socialOk = id => /^(event|partner|activity)_[A-Za-z0-9]+$/.test(id || '');
+        const $ = s=>document.querySelector(s), $$ = s=>[...document.querySelectorAll(s)];
+        const ic = (n, c = '')=>`<svg class="ic${c?' '+c: ''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+        function dateFor(offset = 0) {
+            const d = new Date(); d.setDate(d.getDate()+offset); return d.toLocaleDateString('el-GR', {
+                weekday: 'short', day: 'numeric', month: 'short'
+            });
+        }
+        function showToast(t) {
+            const el = $('#toast'); el.textContent = t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 2300)}
+        function getData() {
+            return events}
+        const cityGeo = {}; let loadSeq = 0;
+        const safeUrl = u => /^https:\/\//i.test(u || '') ? esc(u) : '';
+        function matches(e) {
+            const q = searchTerm.toLocaleLowerCase('el'); return (!q || [e.title, e.description, e.venue, e.categoryLabel].join(' ').toLocaleLowerCase('el').includes(q)) && (activeFilter === 'all' || e.category === activeFilter)}
+        function card(e) {
+            const saved = favorites.has(e.id); const date = e.dateOffset !== undefined?dateFor(e.dateOffset): 'Όποτε θέλεις'; return `<article class="card"><div class="cover">${safeUrl(e.image)?`<img loading="lazy" src="${safeUrl(e.image)}" alt="" onerror="this.style.display='none'">`: ''}<span class="type">${esc(e.categoryLabel || 'Δραστηριότητα')}</span><button class="fav ${saved?'saved': ''}" data-fav="${e.id}" aria-label="${saved?'Αφαίρεση από τα αποθηκευμένα': 'Αποθήκευση'}">${ic('heart')}</button></div><div class="card-body"><h3 class="card-title">${avatarHtml(e)}<span>${esc(e.title)}</span></h3><div class="meta"><span>${ic('calendar')}${date}${e.time?' · '+e.time: ''}</span><span>${ic('pin')}${esc(e.venue || cityNames[city])}</span></div><p>${esc(e.description || 'Ανακάλυψε περισσότερα για αυτή την καταχώριση.')}</p>${socialHtml(e, 'card-social')}<div class="card-foot"><span class="status">${e.isPartner?ic('users')+'Συνεργάτης CITYPULSE': e.verified?ic('verified')+'Επιβεβαιωμένο': e.source?esc(e.source): 'Μη επιβεβαιωμένο'}</span><button class="text-btn" data-detail="${e.id}">Λεπτομέρειες${ic('chevron')}</button></div></div></article>`
+        }
+
+        function avatarHtml(e) {
+            const u = e.orgPhoto && safeUrl(e.orgPhoto); return u ? `<img class="org-ava" src="${u}" alt="" title="${esc(e.categoryLabel || '')}" loading="lazy" onerror="this.remove()">` : '';
+        }
+        function socialHtml(e, cls) {
+            if (!socialOk(e.id)) return '';
+            const c = social.counts[e.id], liked = social.myLikes.has(e.id);
+            return `<div class="${cls}" data-sid="${e.id}"><button type="button" class="soc-btn like ${liked ? 'on' : ''}" data-like="${e.id}" aria-pressed="${liked}" aria-label="Like">${ic('like')}<span class="n-like">${c ? c.likes : ''}</span></button><button type="button" class="soc-btn" data-comments="${e.id}">${ic('comment')}<span>Σχόλια${c ? ' (' + c.comments + ')' : ''}</span></button></div>`;
+        }
+        function updateSocialDom(id) {
+            const c = social.counts[id], liked = social.myLikes.has(id);
+            $$('[data-sid="' + id + '"]').forEach(box => {
+                const lb = box.querySelector('[data-like]'), cb = box.querySelector('[data-comments] span');
+                if (lb) { lb.classList.toggle('on', liked); lb.setAttribute('aria-pressed', liked); lb.querySelector('.n-like').textContent = c ? c.likes : ''; }
+                if (cb) cb.textContent = 'Σχόλια' + (c ? ' (' + c.comments + ')' : '');
+            });
+        }
+        async function fetchCounts(id) {
+            const m = firebaseModules, db = firebaseDb; if (!m || !db) return;
+            try {
+                const [l, c] = await Promise.all([
+                    m.getCountFromServer(m.query(m.collection(db, 'likes'), m.where('itemId', '==', id))),
+                    m.getCountFromServer(m.query(m.collection(db, 'comments'), m.where('itemId', '==', id)))
+                ]);
+                social.counts[id] = { likes: l.data().count, comments: c.data().count }; updateSocialDom(id);
+            } catch (err) { console.warn('CITYPULSE counts failed', id, err); }
+        }
+        const countQueue = []; let countWorkers = 0;
+        function enqueueCounts(id) {
+            if (!firebaseModules || !firebaseDb || social.counts[id] || social.queued.has(id)) return;
+            social.queued.add(id); countQueue.push(id); pumpCounts();
+        }
+        function pumpCounts() {
+            while (countWorkers < 5 && countQueue.length) {
+                const id = countQueue.shift(); countWorkers++;
+                fetchCounts(id).finally(() => { countWorkers--; social.queued.delete(id); pumpCounts(); });
+            }
+        }
+        function observeSocial() {
+            const boxes = $$('[data-sid]'); if (!boxes.length) return;
+            if (!('IntersectionObserver' in window)) { boxes.forEach(b => enqueueCounts(b.dataset.sid)); return; }
+            if (!social.obs) social.obs = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { social.obs.unobserve(x.target); enqueueCounts(x.target.dataset.sid); } }), { rootMargin: '200px' });
+            boxes.forEach(b => { if (!social.counts[b.dataset.sid]) social.obs.observe(b); });
+        }
+        async function loadMyLikes() {
+            if (!currentUser || !firebaseModules) return; const m = firebaseModules;
+            try {
+                const snap = await m.getDocs(m.query(m.collection(firebaseDb, 'likes'), m.where('uid', '==', currentUser.uid), m.limit(1000)));
+                social.myLikes = new Set(snap.docs.map(d => d.data().itemId)); render();
+            } catch (err) { console.warn('CITYPULSE likes load failed', err); }
+        }
+        async function toggleLike(id) {
+            if (!socialOk(id)) return;
+            if (!currentUser) { showToast('Συνδέσου για να κάνεις like.'); openAuth('login'); return; }
+            if (social.likeBusy.has(id)) return; social.likeBusy.add(id);
+            const m = firebaseModules, ref = m.doc(firebaseDb, 'likes', id + '_' + currentUser.uid), had = social.myLikes.has(id);
+            try {
+                if (had) { await m.deleteDoc(ref); social.myLikes.delete(id); }
+                else { await m.setDoc(ref, { itemId: id, uid: currentUser.uid, createdAt: m.serverTimestamp() }); social.myLikes.add(id); }
+                updateSocialDom(id); await fetchCounts(id);
+            } catch (err) { console.warn(err); showToast('Το like δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); }
+            finally { social.likeBusy.delete(id); }
+        }
+        let openCommentsId = null;
+        const CM_MAX = 150;
+        function closeComments() { openCommentsId = null; $('#commentsOverlay').classList.remove('open'); }
+        function authorName() { return ((currentUser && currentUser.displayName) || 'Χρήστης').trim().slice(0, 60); }
+        function cmColor(n) { let h = 0; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) % 360; return `hsl(${h} 55% 48%)`; }
+        function cmWhen(d) {
+            if (!d) return 'Μόλις τώρα';
+            const s = Math.max(0, (Date.now() - d.getTime()) / 1000);
+            if (s < 60) return 'Μόλις τώρα';
+            if (s < 3600) return Math.floor(s / 60) + ' λεπτά πριν';
+            if (s < 86400) { const h = Math.floor(s / 3600); return h + (h === 1 ? ' ώρα πριν' : ' ώρες πριν'); }
+            if (s < 604800) { const k = Math.floor(s / 86400); return k + (k === 1 ? ' μέρα πριν' : ' μέρες πριν'); }
+            return d.toLocaleDateString('el-GR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+        function cmUpdateCount(ta) {
+            const left = CM_MAX - ta.value.length, el = $('#cmCount');
+            $('#cmLeft').textContent = ta.value.length + ' / ' + CM_MAX;
+            el.classList.toggle('warn', left <= 30 && left > 0); el.classList.toggle('max', left <= 0);
+            $('#cmSend').disabled = !ta.value.trim();
+            ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px';
+        }
+        async function openComments(id) {
+            const e = getData().find(x => x.id === id); if (!e || !socialOk(id)) return;
+            openCommentsId = id;
+            const c = social.counts[id], n = c ? c.comments : 0;
+            const footer = currentUser
+                ? `<div class="cm-footer"><p class="cm-hint">Μοιράσου την εμπειρία σου με σύντομο σχόλιο – έως ${CM_MAX} χαρακτήρες.</p><div class="cm-box"><textarea id="cmText" maxlength="${CM_MAX}" rows="1" placeholder="Γράψε ένα σχόλιο…" aria-label="Σχόλιο"></textarea><button class="cm-send" id="cmSend" type="button" disabled>${ic('send')}<span>Αποστολή</span></button></div><div class="cm-count" id="cmCount"><span id="cmLeft">0 / ${CM_MAX}</span></div></div>`
+                : `<div class="cm-footer"><div class="cm-login"><span>Συνδέσου για να γράψεις σχόλιο.</span><button class="action" data-auth-open>${ic('user')}Σύνδεση</button></div></div>`;
+            $('#commentsModal').innerHTML = `<div class="cm-header"><button class="close" id="cmClose" aria-label="Κλείσιμο">${ic('x')}</button><div class="cm-title-row"><h2>Σχόλια</h2><span class="cm-badge" id="cmBadge">${n}</span></div><p class="cm-sub">${esc(e.title)}</p></div><div class="cm-list" id="cmList"><div class="cm-empty">Φόρτωση…</div></div>${footer}`;
+            $('#commentsOverlay').classList.add('open'); $('#cmClose').onclick = closeComments;
+            const ta = $('#cmText');
+            if (ta) {
+                ta.oninput = () => cmUpdateCount(ta);
+                ta.onkeydown = ev => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); if (ta.value.trim()) sendComment(id); } };
+                $('#cmSend').onclick = () => sendComment(id);
+            }
+            await loadComments(id);
+        }
+        async function loadComments(id) {
+            const m = firebaseModules, box = $('#cmList'); if (!m || !box) return;
+            try {
+                const snap = await m.getDocs(m.query(m.collection(firebaseDb, 'comments'), m.where('itemId', '==', id), m.limit(200)));
+                if (openCommentsId !== id) return;
+                const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+                const badge = $('#cmBadge'); if (badge) badge.textContent = list.length;
+                box.innerHTML = list.map(c => {
+                    const name = c.authorName || 'Χρήστης';
+                    const when = cmWhen(c.createdAt?.toDate ? c.createdAt.toDate() : null);
+                    const mine = currentUser && c.uid === currentUser.uid;
+                    return `<div class="cm"><div class="cm-ava" style="background:${cmColor(name)}" aria-hidden="true">${esc(Array.from(name)[0] || '?')}</div><div class="cm-body"><div class="cm-head"><strong>${esc(name)}</strong>${mine ? '<span class="cm-me">Εσύ</span>' : ''}<span class="cm-time">${when}</span></div><p>${esc(c.text)}</p>${mine ? `<button class="cm-del" data-cm-del="${esc(c.id)}">Διαγραφή</button>` : ''}</div></div>`;
+                }).join('') || `<div class="cm-empty">${ic('comment')}<b>Δεν υπάρχουν σχόλια ακόμη</b><span>Γράψε το πρώτο σχόλιο!</span></div>`;
+                box.querySelectorAll('[data-cm-del]').forEach(b => b.onclick = async () => {
+                    if (!confirm('Διαγραφή του σχολίου σου;')) return;
+                    try { await m.deleteDoc(m.doc(firebaseDb, 'comments', b.dataset.cmDel)); await loadComments(id); await fetchCounts(id); }
+                    catch (err) { showToast('Το σχόλιο δεν διαγράφηκε.'); }
+                });
+            } catch (err) { console.warn(err); box.innerHTML = '<div class="cm-empty">Δεν ήταν δυνατή η φόρτωση των σχολίων.</div>'; }
+        }
+        async function sendComment(id) {
+            const ta = $('#cmText'), btn = $('#cmSend'), text = (ta.value || '').trim();
+            if (!currentUser) return; if (!text) { showToast('Γράψε πρώτα κάτι.'); return; }
+            if (!validUsername(currentUser.displayName)) { closeComments(); showToast('Διάλεξε πρώτα username.'); askUsername(); return; }
+            const m = firebaseModules; btn.disabled = true;
+            try {
+                await m.addDoc(m.collection(firebaseDb, 'comments'), { itemId: id, uid: currentUser.uid, authorName: authorName(), text: text.slice(0, CM_MAX), createdAt: m.serverTimestamp() });
+                ta.value = ''; cmUpdateCount(ta); await loadComments(id); await fetchCounts(id);
+            } catch (err) { console.warn(err); showToast('Το σχόλιο δεν στάλθηκε. Δοκίμασε ξανά.'); btn.disabled = false; }
+        }
+        function esc(s = '') {
+            return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+                function render() {
+                    const all = getData(); $('#cityLabel').textContent = cityNames[city]; const ev = all.filter(e => e.type === 'event'); const acts = all.filter(e => e.type === 'activity'); const discover = all.filter(matches); $('#discoverGrid').innerHTML = discover.slice(0, 6).map(card).join('') || empty('Δεν βρέθηκαν αποτελέσματα. Δοκίμασε άλλη κατηγορία ή αναζήτηση.'); $('#activityGrid').innerHTML = acts.slice(0, 3).map(card).join('') || empty('Δεν υπάρχουν ακόμη δραστηριότητες.'); const cat = $('#eventFilter').value; let eventList = ev.filter(e => (cat === 'all' || e.category === cat)); if (period === 'today')eventList = eventList.filter(e => e.dateOffset === 0); if (period === 'week')eventList = eventList.filter(e => e.dateOffset >= 0 && e.dateOffset <= 7); $('#eventsGrid').innerHTML = eventList.map(card).join('') || empty('Δεν υπάρχουν καταχωρίσεις για αυτά τα φίλτρα.'); $('#tonightGrid').innerHTML = ev.filter(e => ['nightlife', 'music', 'food'].includes(e.category)).map(card).join('') || empty('Δεν υπάρχουν ακόμη προτάσεις για απόψε.'); $('#exploreGrid').innerHTML = acts.map(card).join('') || empty('Δεν υπάρχουν ακόμη δραστηριότητες.'); $('#savedGrid').innerHTML = all.filter(e => favorites.has(e.id)).map(card).join('') || empty('Δεν έχεις αποθηκεύσει κάτι ακόμη. Πάτησε την καρδιά σε μια κάρτα για να την κρατήσεις εδώ.'); observeSocial();
+                }
+                function empty(t) {
+                    return `<div class="empty">${ic('search')}${esc(t)}</div>`
+                }
+                function openDetail(id) {
+                    const e = getData().find(x => x.id === id); if (!e)return; $('#detailModal').innerHTML = `<div class="modal-img">${safeUrl(e.image)?`<img src="${safeUrl(e.image)}" alt="" onerror="this.style.display='none'">`: ''}<button class="close" id="closeModal" aria-label="Κλείσιμο">${ic('x')}</button></div><div class="modal-content"><span class="badge">${esc(e.categoryLabel || 'Δραστηριότητα')}</span><h2 class="card-title">${avatarHtml(e)}<span>${esc(e.title)}</span></h2><div class="meta"><span>${ic('calendar')}${e.dateOffset !== undefined?dateFor(e.dateOffset): 'Χωρίς ημερομηνία' } ${e.time?'· '+e.time: ''}</span><span>${ic('pin')}${esc(e.venue || cityNames[city])}</span></div><p>${esc(e.description || '')}</p><p><strong>Κόστος:</strong> ${esc(e.price || 'Δεν έχει καταχωριστεί')}</p><p class="notice">${e.isPartner?'Δημοσιεύτηκε από συνεργάτη CITYPULSE.': e.verified?'Η καταχώριση έχει επιβεβαιωθεί.': e.source?'Πηγή: '+esc(e.source)+'. Επιβεβαίωσε τα στοιχεία πριν πας.': 'Η καταχώριση δεν έχει επιβεβαιωθεί.'}</p>${safeUrl(e.sourceUrl)?`<p><a href="${safeUrl(e.sourceUrl)}" target="_blank" rel="noopener">Άνοιγμα πηγής</a></p>`: ''}${socialHtml(e, 'detail-social')}<div class="modal-actions"><button class="action primary" data-fav="${e.id}">${ic('heart', favorites.has(e.id)?'on': '')}${favorites.has(e.id)?'Αποθηκευμένο': 'Αποθήκευση'}</button><button class="action" id="shareBtn">${ic('share')}Κοινοποίηση</button></div></div>`; $('#detailOverlay').classList.add('open'); $('#closeModal').onclick = closeDetail; $('#shareBtn').onclick = ()=> {
+                        if (navigator.share)navigator.share({
+                            title: e.title, text: e.description, url: location.href
+                        }).catch(()=> {}); else showToast('Η κοινοποίηση δεν υποστηρίζεται σε αυτή τη συσκευή.')};
+                }
+                function closeDetail() {
+                    $('#detailOverlay').classList.remove('open')}
+                function toggleFav(id) {
+                    if (favorites.has(id))favorites.delete(id); else favorites.add(id); localStorage.setItem('cp_favorites', JSON.stringify([...favorites])); pushFav(id); render(); if ($('#detailOverlay').classList.contains('open'))openDetail(id); showToast(favorites.has(id)?'Προστέθηκε στα αποθηκευμένα': 'Αφαιρέθηκε από τα αποθηκευμένα')}
+                function setPage(name) {
+                    $$('.page').forEach(p => p.classList.remove('active')); $('#'+name+'Page').classList.add('active'); $$('.nav button').forEach(b => b.classList.toggle('active', b.dataset.page === name)); window.scrollTo({
+                        top: 0, behavior: 'smooth'
+                    });
+                }
+                $('#citySelect').value = city;
+                $('#themeBtn').onclick = ()=> {
+                    document.body.classList.toggle('light'); localStorage.setItem('cp_theme', document.body.classList.contains('light')?'light': 'dark')}; if (localStorage.getItem('cp_theme') === 'light')document.body.classList.add('light');
+                $$('.nav button').forEach(b => b.onclick = ()=>setPage(b.dataset.page)); $$('[data-go]').forEach(b => b.onclick = ()=>setPage(b.dataset.go));
+                $('#discoverFilters').onclick = e => {
+                    const b = e.target.closest('[data-filter]'); if (!b)return; activeFilter = b.dataset.filter; $$('#discoverFilters .filter').forEach(x => x.classList.toggle('active', x === b)); render()};
+                $$('[data-period]').forEach(b => b.onclick = ()=> {
+                    period = b.dataset.period; $$('[data-period]').forEach(x => x.classList.toggle('active', x === b)); render()}); $('#eventFilter').onchange = render;
+                $('#mainSearch').oninput = e => {
+                    searchTerm = e.target.value; render()}; document.addEventListener('keydown', e=> {
+                        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                            e.preventDefault(); $('#mainSearch').focus()}if (e.key === 'Escape') {
+                            if (openCommentsId) closeComments(); else { closeDetail(); closeAuth() }}});
+                document.addEventListener('click',
+                    e=> {
+                        const fav = e.target.closest('[data-fav]'); if (fav) {
+                            toggleFav(fav.dataset.fav); return
+                        }const lk = e.target.closest('[data-like]'); if (lk) { toggleLike(lk.dataset.like); return }
+                        const cm = e.target.closest('[data-comments]'); if (cm) { openComments(cm.dataset.comments); return }
+                        const detail = e.target.closest('[data-detail]'); if (detail)openDetail(detail.dataset.detail)}); $('#commentsOverlay').onclick = e => { if (e.target.id === 'commentsOverlay')closeComments() }; $('#detailOverlay').onclick = e => {
+                    if (e.target.id === 'detailOverlay')closeDetail()};
+                render();
+                // Firebase live adapter: reads public published events and partner contributions for selected city.
+                let firebaseApp = null,
+                fbPromise = null;
+                function getFirebase() {
+                    return fbPromise || (fbPromise = (async()=> {
+                        const appMod = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');
+                        const dbMod = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+                        firebaseApp = appMod.initializeApp(firebaseConfig);
+                        firebaseModules = dbMod; firebaseDb = dbMod.getFirestore(firebaseApp); return firebaseDb;
+                    })().catch(err => {
+                        fbPromise = null; throw err
+                    }));
+                }
+                function mapPartnerContribution(d) {
+                    const p = d.payload || {},
+                    t = d.itemType || '';
+                    const eventTypes = ['event',
+                        'municipal_event',
+                        'performance',
+                        'cultural_event',
+                        'match'];
+                    const categoryMap = {
+                        event: 'nightlife',
+                        offer: 'food',
+                        business_update: 'food',
+                        hours: 'food',
+                        announcement: 'culture',
+                        roadwork: 'culture',
+                        public_action: 'culture',
+                        public_service: 'culture',
+                        municipal_event: 'culture',
+                        performance: 'culture',
+                        cultural_event: 'culture',
+                        program: 'culture',
+                        match: 'family',
+                        training: 'family',
+                        sports_announcement: 'family'
+                    };
+                    const labelMap = {
+                        business: 'Επιχείρηση',
+                        municipality: 'Δήμος',
+                        theatre: 'Πολιτισμός',
+                        sports: 'Αθλητισμός'
+                    };
+                    const rawDate = p.startAt || p.validUntil || null; let dt = null;
+                    if (rawDate) {
+                        dt = new Date(rawDate); if (Number.isNaN(dt.getTime()))dt = null;
+                    }
+                    const offset = dt?Math.max(-1, Math.floor((new Date(dt.getFullYear(), dt.getMonth(), dt.getDate())-new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()))/86400000)): undefined;
+                    const price = p.priceType === 'free'?'Δωρεάν': p.priceType === 'paid'?(p.priceAmount?`${p.priceAmount} €`: 'Με χρέωση'): 'Δεν αναφέρεται';
+                    return {
+                        id: 'partner_'+d.id,
+                        sourceId: d.id,
+                        orgId: d.organizationId || '',
+                        isPartner: true,
+                        type: eventTypes.includes(t)?'event': 'activity',
+                        title: d.title || 'Χωρίς τίτλο',
+                        category: (['music', 'nightlife', 'culture', 'food', 'family'].includes(d.categoryId)?d.categoryId: (categoryMap[t] || 'culture')),
+                        categoryLabel: d.organizationName || labelMap[d.panelType] || 'Συνεργάτης',
+                        dateOffset: dt?offset: undefined,
+                        time: dt?dt.toLocaleTimeString('el-GR', {
+                            hour: '2-digit', minute: '2-digit'
+                        }): '',
+                        venue: p.venueName || p.area || p.address || d.organizationName || labelMap[d.panelType] || 'Πάτρα',
+                        description: p.description || p.summary || '',
+                        price,
+                        image: p.imageUrl || '',
+                        verified: false,
+                        sourceUrl: p.sourceUrl || '',
+                        startAt: rawDate
+                    };
+                }
+                async function loadFirestoreCities(db, m) {
+                    try {
+                        const snap = await m.getDocs(m.collection(db, 'cities'));
+                        const active = snap.docs.map(d => ({
+                            id: d.id, ...d.data()})).filter(c => c.active !== false);
+                        if (!active.length)return;
+                        active.forEach(c => {
+                            cityNames[c.id] = c.name || c.slug || c.id
+                            const known = {patras: 1, athens: 1, thessaloniki: 1};
+                            cityGeo[c.id] = Number.isFinite(c.lat) && Number.isFinite(c.lng) ? {lat: c.lat, lng: c.lng} : {slug: known[c.slug] ? c.slug : c.id};
+                        });
+                        const select = $('#citySelect'),
+                        current = city;
+                        select.innerHTML = active.map(c => `<option value="${esc(c.id)}">${esc(c.name || c.slug || c.id)}</option>`).join('');
+                        city = active.some(c => c.id === current)?current: (active.find(c => c.slug === 'patras')?.id || active[0].id);
+                        select.value = city; localStorage.setItem('cp_city', city); firestoreCitiesLoaded = true;
+                    }catch(err) {
+                        console.warn('CITYPULSE cities load failed:', err);
+                    }
+                }
+                function mapActivity(d, id) {
+                    return {
+                        id: 'activity_'+id,
+                        type: 'activity',
+                        title: d.title || d.name || 'Δραστηριότητα',
+                        category: d.category || 'activity',
+                        categoryLabel: d.categoryLabel || d.category || 'Δραστηριότητα',
+                        venue: d.venueName || d.location?.address || d.address || 'Χώρος δραστηριότητας',
+                        description: d.description || '',
+                        price: d.priceType === 'free'?'Δωρεάν': d.priceAmount?`${d.priceAmount} €`: 'Δεν αναφέρεται',
+                        image: d.imageUrl || d.imageUrls?.[0] || '',
+                        verified: d.verificationStatus === 'verified',
+                        isPartner: false
+                    };
+                }
+                async function connectFirebase() {
+                    if (!firebaseConfig)return loadLiveFallback(++loadSeq);
+                    const seq = ++loadSeq;
+                    try {
+                        const db = await getFirebase(),
+                        m = firebaseModules;
+                        if (!firestoreCitiesLoaded)await loadFirestoreCities(db, m);
+                        const jobs = [
+                            ['events',
+                                m.query(m.collection(db, 'events'), m.where('cityId', '==', city), m.where('status', '==', 'published'), m.where('startAt', '>=', m.Timestamp.now()), m.orderBy('startAt', 'asc'), m.limit(50))],
+                            ['contributions',
+                                m.query(m.collection(db, 'contributions'), m.where('cityId', '==', city), m.where('status', '==', 'published'), m.limit(100))],
+                            ['activities',
+                                m.query(m.collection(db, 'activities'), m.where('cityId', '==', city), m.where('status', '==', 'published'), m.limit(50))]
+                        ];
+                        const results = await Promise.allSettled(jobs.map(([, q])=>m.getDocs(q)));
+                        if (seq !== loadSeq)return;
+                        const loaded = [],
+                        errors = [];
+                        results.forEach((result, i)=> {
+                            if (result.status === 'fulfilled')loaded.push([jobs[i][0], result.value]); else {
+                                errors.push(`${jobs[i][0]}: ${result.reason?.code || result.reason?.message || 'σφάλμα'}`); console.error('CITYPULSE feed query failed', jobs[i][0], result.reason);
+                            }});
+                        const byName = Object.fromEntries(loaded);
+                        const eventItems = (byName.events?.docs || []).map(x => {
+                            const d = x.data(); const start = d.startAt?.toDate?d.startAt.toDate(): new Date(d.startAt); const today = new Date(); const dateOffset = Math.floor((new Date(start.getFullYear(), start.getMonth(), start.getDate())-new Date(today.getFullYear(), today.getMonth(), today.getDate()))/86400000); return {
+                                id: 'event_'+x.id,
+                                ...d,
+                                type: 'event',
+                                dateOffset,
+                                time: start.toLocaleTimeString('el-GR', {
+                                    hour: '2-digit', minute: '2-digit'
+                                }),
+                                venue: d.venueName || d.location?.address || 'Χώρος εκδήλωσης',
+                                description: d.description || '',
+                                categoryLabel: d.categoryLabel || d.category || 'Εκδήλωση',
+                                image: d.imageUrl || '',
+                                price: d.priceType === 'free'?'Δωρεάν': d.priceAmount?`${d.priceAmount} €`: 'Δεν αναφέρεται',
+                                verified: d.verificationStatus === 'verified'
+                            };
+                        });
+                        const partnerItems = (byName.contributions?.docs || []).map(x => mapPartnerContribution( {
+                            id: x.id, ...x.data()})).filter(x=>!x.startAt || new Date(x.startAt) >= new Date(Date.now()-86400000));
+                        try {
+                            const profMap = {}; const ps = await m.getDocs(m.query(m.collection(db, 'publicProfiles'), m.where('cityId', '==', city)));
+                            ps.docs.forEach(p => { const u = p.data().photoUrl; if (u) profMap[p.id] = u; });
+                            partnerItems.forEach(x => { if (profMap[x.orgId]) x.orgPhoto = profMap[x.orgId]; });
+                        } catch (err) { console.warn('CITYPULSE profile photos failed', err); }
+                        const activityItems = (byName.activities?.docs || []).map(x => mapActivity(x.data(), x.id));
+                        events = [...eventItems, ...partnerItems, ...activityItems].sort((a, b)=> {
+                            const da = a.startAt?new Date(a.startAt).getTime(): 0,
+                            db = b.startAt?new Date(b.startAt).getTime(): 0; return da-db;
+                        });
+                        dataSource = 'firebase'; render();
+                        if (errors.length)showToast('Μερικά δεδομένα δεν φορτώθηκαν: '+errors.join(' · '));
+                        if (!events.length)await loadLiveFallback(seq);
+                    }catch(err) {
+                        console.warn('CITYPULSE Firebase feed error:', err); showToast('Σφάλμα σύνδεσης CITYPULSE: '+(err.code || err.message || 'άγνωστο'));
+                        if (seq === loadSeq && !events.length)await loadLiveFallback(seq);
+                    }
+                }
+                async function loadLiveFallback(seq) {
+                    if (!window.CityPulseLive)return;
+                    const geo = cityGeo[city] || {};
+                    showToast('Αναζήτηση live δεδομένων…');
+                    const {items, failed} = await window.CityPulseLive.load(geo.slug || city, geo.slug?undefined: geo);
+                    if (seq !== loadSeq)return;
+                    events = items; dataSource = 'live'; render();
+                    if (failed.length)showToast('Δεν απάντησαν: '+failed.join(', '));
+                }
+                Promise.resolve(connectFirebase()).catch(()=>{}).finally(()=>cpReady('data'));
+                $('#citySelect').onchange = async e => {
+                    city = e.target.value; localStorage.setItem('cp_city', city); activeFilter = 'all'; $$('#discoverFilters .filter').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all')); events = []; render(); await connectFirebase(); showToast('Επιλέχθηκε '+(cityNames[city] || city));
+                };
+
+                /* ===== Λογαριασμός χρήστη (Email/Κωδικός + Google) ===== */
+                let auth = null,
+                authMod = null,
+                currentUser = null,
+                authMode = 'login',
+                authBusy = false,
+                pendingName = '';
+                const AUTH_ERR = {
+                    'auth/invalid-email': 'Το email δεν είναι έγκυρο.',
+                    'auth/missing-password': 'Συμπλήρωσε τον κωδικό σου.',
+                    'auth/invalid-credential': 'Λάθος email ή κωδικός.',
+                    'auth/user-not-found': 'Λάθος email ή κωδικός.',
+                    'auth/wrong-password': 'Λάθος email ή κωδικός.',
+                    'auth/email-already-in-use': 'Υπάρχει ήδη λογαριασμός με αυτό το email.',
+                    'auth/weak-password': 'Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες.',
+                    'auth/too-many-requests': 'Πολλές προσπάθειες. Δοκίμασε ξανά σε λίγο.',
+                    'auth/network-request-failed': 'Πρόβλημα σύνδεσης. Έλεγξε το δίκτυό σου.',
+                    'auth/popup-closed-by-user': '',
+                    'auth/cancelled-popup-request': '',
+                    'auth/account-exists-with-different-credential': 'Υπάρχει ήδη λογαριασμός με αυτό το email με άλλη μέθοδο σύνδεσης.',
+                    'auth/operation-not-allowed': 'Αυτή η μέθοδος σύνδεσης δεν είναι ενεργοποιημένη.',
+                    'auth/unauthorized-domain': 'Αυτό το domain δεν έχει εξουσιοδοτηθεί στο Firebase Authentication.'
+                };
+                const authMsg = e=>AUTH_ERR[e?.code]??('Σφάλμα: '+(e?.code || e?.message || 'άγνωστο'));
+                const GOOGLE_SVG = '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+
+                async function initAuth() {
+                    try {
+                        await getFirebase();
+                        authMod = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js');
+                        auth = authMod.getAuth(firebaseApp);
+                        authMod.getRedirectResult(auth).catch(err => {
+                            const m = authMsg(err); if (m)showToast(m)});
+                        let first = true;
+                        authMod.onAuthStateChanged(auth, user => {
+                            const r = onUser(user);
+                            if (first) { first = false; Promise.resolve(r).catch(()=>{}).finally(()=>cpReady('auth')); }
+                            return r;
+                        });
+                    }catch(err) {
+                        console.warn('CITYPULSE auth init failed:',
+                            err); cpReady('auth')}
+                }
+                async function onUser(user) {
+                    const prev = currentUser; currentUser = user; updateAccountBtn();
+                    if (!user) {
+                        if (prev) {
+                            favorites = new Set(); social.myLikes = new Set(); localStorage.removeItem('cp_favorites'); render()}
+                        return;
+                    }
+                    try {
+                        await ensureProfile(user)}catch(err) {
+                        console.warn('CITYPULSE profile error:', err)}
+                    await syncFavorites(); loadMyLikes();
+                }
+                async function ensureProfile(user) {
+                    const m = firebaseModules,
+                    ref = m.doc(firebaseDb, 'users', user.uid);
+                    const snap = await m.getDoc(ref);
+                    if (snap.exists())return;
+                    await m.setDoc(ref, {
+                        displayName: (pendingName || user.displayName || '').slice(0, 60), email: user.email || '', preferredCityId: city, createdAt: m.serverTimestamp(), updatedAt: m.serverTimestamp()});
+                    pendingName = '';
+                }
+                async function syncFavorites() {
+                    if (!currentUser||!firebaseModules)return;
+                    const m = firebaseModules,
+                    col = m.collection(firebaseDb, 'users', currentUser.uid, 'favorites');
+                    try {
+                        const snap = await m.getDocs(col);
+                        const remote = new Set(snap.docs.map(d => d.id));
+                        const local = new Set(JSON.parse(localStorage.getItem('cp_favorites') || '[]'));
+                        await Promise.all([...local].filter(id=>!remote.has(id)).map(id => m.setDoc(m.doc(col, id), {
+                            itemId: id, createdAt: m.serverTimestamp()})));
+                        favorites = new Set([...remote, ...local]);
+                        localStorage.setItem('cp_favorites', JSON.stringify([...favorites])); render();
+                    }catch(err) {
+                        console.warn('CITYPULSE favorites sync failed:', err); showToast('Δεν ήταν δυνατός ο συγχρονισμός των αγαπημένων.')}
+                }
+                function pushFav(id) {
+                    if (!currentUser||!firebaseModules)return;
+                    const m = firebaseModules,
+                    ref = m.doc(firebaseDb, 'users', currentUser.uid, 'favorites', id);
+                    (favorites.has(id)?m.setDoc(ref, {
+                        itemId: id, createdAt: m.serverTimestamp()}): m.deleteDoc(ref)).catch(()=>showToast('Η αλλαγή δεν συγχρονίστηκε. Θα ξαναδοκιμάσει στην επόμενη σύνδεση.'));
+                }
+                function updateAccountBtn() {
+                    const b = $('#accountBtn');
+                    if (currentUser) {
+                        const n = (currentUser.displayName || currentUser.email || '?').trim(); b.classList.add('signed'); b.innerHTML = esc(n.charAt(0).toUpperCase()); b.title = 'Λογαριασμός'; b.setAttribute('aria-label', 'Λογαριασμός')} else {
+                        b.classList.remove('signed'); b.innerHTML = ic('user'); b.title = 'Σύνδεση'; b.setAttribute('aria-label', 'Σύνδεση')}
+                    $('#savedHint').innerHTML = currentUser?'': `<div class="hint-card"><span>Συνδέσου για να βρίσκεις τα αγαπημένα σου σε κάθε συσκευή.</span><button class="action" data-auth-open>${ic('user')}Σύνδεση</button></div>`;
+                }
+                function openAuth(mode) {
+                    if (!auth) {
+                        showToast('Η σύνδεση φορτώνει. Δοκίμασε ξανά σε λίγο.'); return
+                    }
+                    authMode = currentUser?'account': (mode || 'login'); renderAuth(); $('#authOverlay').classList.add('open');
+                }
+                // Ko-fi support modal: cannot be dismissed (no X, no backdrop click, no Esc) until the link is clicked
+                function showDonateModal() {
+                    if (document.getElementById('donateOverlay'))return;
+                    const o = document.createElement('div');
+                    o.id = 'donateOverlay'; o.className = 'donate-overlay';
+                    o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'donateTitle');
+                    o.innerHTML = `<div class="donate-box"><div class="donate-head"><div class="donate-icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.8-9.7-9.4C.7 8.2 2.6 4.5 6.2 4.5c2.1 0 3.9 1.1 5.8 3.2 1.9-2.1 3.7-3.2 5.8-3.2 3.6 0 5.5 3.7 3.9 7.1C19.5 16.2 12 21 12 21z"/></svg></div><h2 id="donateTitle">Καλώς ήρθες στο CITYPULSE!</h2><p>Ο λογαριασμός σου δημιουργήθηκε</p></div><div class="donate-body"><p>Το CITYPULSE αναπτύσσεται με μεράκι από την Qualop Apps. Αν σε βοηθά να ανακαλύπτεις την πόλη σου, μπορείς να στηρίξεις την εξέλιξή του με έναν καφέ.</p><a id="donateLink" class="action primary wide" href="https://ko-fi.com/qualop" target="_blank" rel="noopener noreferrer"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 8h13v7a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8zM9.5 17.2s-3.4-2.1-3.4-4.5a1.9 1.9 0 0 1 3.4-1.2 1.9 1.9 0 0 1 3.4 1.2c0 2.4-3.4 4.5-3.4 4.5z"/><path d="M16 9.5h1.5a2.5 2.5 0 0 1 0 5H16M7 2.5V5M11 2.5V5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Πήγαινε στο Ko-fi και συνέχισε</span></a><p class="donate-hint">Ανοίγει σε νέα καρτέλα · ko-fi.com/qualop</p></div></div>`;
+                    document.body.appendChild(o);
+                    document.getElementById('donateLink').addEventListener('click', ()=>o.remove());
+                }
+                document.addEventListener('keydown', e => {
+                    if (e.key === 'Escape' && document.getElementById('donateOverlay'))e.preventDefault()});
+                function closeAuth() {
+                    $('#authOverlay').classList.remove('open')}
+                function authErr(t, ok) {
+                    const el = $('#authErr'); if (!el)return; el.textContent = t; el.className = 'auth-msg '+(ok?'ok': 'err')}
+                function authBusyState(b) {
+                    authBusy = b; $$('#authModal button').forEach(x => x.disabled = b)}
+                const validUsername = v => /^[\p{L}\p{N}._-]{3,30}$/u.test((v || '').trim());
+                function askUsername() {
+                    authMode = 'username'; renderAuth(); $('#authOverlay').classList.add('open')}
+                async function saveUsername() {
+                    const name = ($('#aName').value || '').trim();
+                    if (!validUsername(name)) { authErr('Το username πρέπει να έχει 3–30 χαρακτήρες (γράμματα, αριθμούς, . _ -), χωρίς κενά.'); return }
+                    authBusyState(true);
+                    try {
+                        await authMod.updateProfile(currentUser, { displayName: name });
+                        try { await firebaseModules.updateDoc(firebaseModules.doc(firebaseDb, 'users', currentUser.uid), { displayName: name, updatedAt: firebaseModules.serverTimestamp() }) } catch (_) {}
+                        updateAccountBtn(); closeAuth(); showToast('Το username αποθηκεύτηκε');
+                    } catch (err) { authErr(authMsg(err)) }
+                    finally { authBusyState(false) }
+                }
+                function renderAuth() {
+                    const box = $('#authModal'),
+                    close = `<button class="close" id="authClose" aria-label="Κλείσιμο">${ic('x')}</button>`;
+                    if (authMode === 'username' && currentUser) {
+                        box.innerHTML = `${close}<h2>Διάλεξε username</h2><p class="muted-s">Θα εμφανίζεται στα σχόλιά σου.</p><div class="field"><label for="aName">Όνομα χρήστη (username)</label><input id="aName" autocomplete="username" maxlength="30" placeholder="π.χ. maria_p" value="${esc(validUsername(currentUser.displayName) ? currentUser.displayName : '')}"></div><p id="authErr" class="auth-msg" role="alert"></p><button class="action primary wide" id="saveUsernameBtn" type="button">Αποθήκευση</button>`;
+                        $('#saveUsernameBtn').onclick = saveUsername;
+                        $('#aName').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); saveUsername() } };
+                    } else if (authMode === 'account' && currentUser) {
+                        const n = currentUser.displayName || currentUser.email || '',
+                        i = esc(n.trim().charAt(0).toUpperCase());
+                        box.innerHTML = `${close}<div class="acct-head"><div class="avatar">${i}</div><div><strong>${esc(currentUser.displayName || 'Ο λογαριασμός μου')}</strong><div class="muted-s">${esc(currentUser.email || '')}</div></div></div><p class="notice">Τα αγαπημένα σου συγχρονίζονται αυτόματα σε όλες τις συσκευές όπου συνδέεσαι.</p><div class="modal-actions"><button class="action" id="logoutBtn">${ic('logout')}Αποσύνδεση</button></div>`;
+                        $('#logoutBtn').onclick = async()=> {
+                            authBusyState(true); try {
+                                await authMod.signOut(auth); closeAuth(); showToast('Αποσυνδέθηκες')}catch(e) {
+                                showToast(authMsg(e))}finally {
+                                authBusyState(false)}};
+                    } else {
+                        const reg = authMode === 'register';
+                        box.innerHTML = `${close}<h2>${reg?'Δημιουργία λογαριασμού': 'Καλώς ήρθες'}</h2><p class="muted-s">Αποθήκευσε αγαπημένα και βρες τα σε κάθε συσκευή.</p><button class="gbtn" id="googleBtn" type="button">${GOOGLE_SVG}Συνέχεια με Google</button><div class="or"><span>ή με email</span></div><form id="authForm" novalidate>${reg?'<div class="field"><label for="aName">Όνομα χρήστη (username)</label><input id="aName" autocomplete="username" maxlength="30" placeholder="π.χ. maria_p" required></div>': ''}<div class="field"><label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" inputmode="email"></div><div class="field"><label for="aPass">Κωδικός</label><input id="aPass" type="password" autocomplete="${reg?'new-password': 'current-password'}" ${reg?'placeholder="Τουλάχιστον 6 χαρακτήρες"': ''}></div><p id="authErr" class="auth-msg" role="alert"></p><button class="action primary wide" type="submit">${reg?'Εγγραφή': 'Σύνδεση'}</button></form>${reg?'': '<button class="text-btn" id="forgotBtn" type="button">Ξέχασες τον κωδικό;</button>'}<div class="auth-switch">${reg?'Έχεις ήδη λογαριασμό;': 'Δεν έχεις λογαριασμό;'} <button class="text-btn" type="button" data-auth-mode="${reg?'login': 'register'}">${reg?'Σύνδεση': 'Εγγραφή'}</button></div>`;
+                        $('#authForm').onsubmit = submitAuth; $('#googleBtn').onclick = googleLogin;
+                        const f = $('#forgotBtn'); if (f)f.onclick = resetPass;
+                        $$('#authModal [data-auth-mode]').forEach(b => b.onclick = ()=> {
+                            authMode = b.dataset.authMode; renderAuth()});
+                    }
+                    $('#authClose').onclick = closeAuth;
+                }
+                async function submitAuth(e) {
+                    e.preventDefault(); if (authBusy||!auth)return;
+                    const email = $('#aEmail').value.trim(),
+                    pass = $('#aPass').value,
+                    reg = authMode === 'register';
+                    if (!email||!pass) {
+                        authErr('Συμπλήρωσε email και κωδικό.'); return
+                    }
+                    if (reg && !validUsername($('#aName').value)) {
+                        authErr('Το username πρέπει να έχει 3–30 χαρακτήρες (γράμματα, αριθμούς, . _ -), χωρίς κενά.'); return
+                    }
+                    authBusyState(true);
+                    try {
+                        if (reg) {
+                            const name = $('#aName').value.trim(); pendingName = name;
+                            const cred = await authMod.createUserWithEmailAndPassword(auth, email, pass);
+                            if (name) {
+                                await authMod.updateProfile(cred.user, {
+                                    displayName: name
+                                }); updateAccountBtn()}
+                            showToast('Ο λογαριασμός δημιουργήθηκε');
+                        } else {
+                            await authMod.signInWithEmailAndPassword(auth, email, pass); showToast('Συνδέθηκες')}
+                        closeAuth();
+                        if (reg)showDonateModal();
+                    }catch(err) {
+                        pendingName = ''; authErr(authMsg(err))}
+                    finally {
+                        authBusyState(false)}
+                }
+                async function googleLogin() {
+                    if (authBusy||!auth)return; authBusyState(true);
+                    try {
+                        const gRes = await authMod.signInWithPopup(auth, new authMod.GoogleAuthProvider()); closeAuth(); showToast('Συνδέθηκες');
+                        let isNew = false; try {
+                            isNew = !!(authMod.getAdditionalUserInfo && authMod.getAdditionalUserInfo(gRes)?.isNewUser)}catch(_) {}
+                        if (isNew) { askUsername(); showDonateModal() }}
+                    catch(err) {
+                        if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') {
+                            try {
+                                await authMod.signInWithRedirect(auth, new authMod.GoogleAuthProvider()); return
+                            }catch(e2) {
+                                err = e2
+                            }}
+                        authErr(authMsg(err));
+                    }finally {
+                        authBusyState(false)}
+                }
+                async function resetPass() {
+                    const email = ($('#aEmail').value || '').trim();
+                    if (!email) {
+                        authErr('Γράψε πρώτα το email σου.'); return
+                    }
+                    try {
+                        await authMod.sendPasswordResetEmail(auth, email); authErr('Στείλαμε οδηγίες επαναφοράς στο email σου.', true)}
+                    catch(err) {
+                        authErr(authMsg(err))}
+                }
+                $('#accountBtn').onclick = ()=>openAuth('login');
+                $('#authOverlay').onclick = e => {
+                    if (e.target.id === 'authOverlay')closeAuth()};
+                document.addEventListener('click', e=> {
+                    if (e.target.closest('[data-auth-open]'))openAuth('login')});
+                updateAccountBtn(); initAuth();
+                if ('serviceWorker'in navigator && location.protocol.startsWith('http'))window.addEventListener('load', ()=>navigator.serviceWorker.register('./sw.js').catch(()=> {}));
+            </script>
+            
+            <script>
+(function () {
+  const AD_URL   = "https://ardance.org/4/5b53b3274d764b70ef60a28df5ec40d9";
+  const INTERVAL = 5 * 60 * 1000; // 5 λεπτά
+  const WARN_SEC = 5;             // δευτερόλεπτα αντίστροφης μέτρησης
+
+  // --- Popup ---
+  const box = document.createElement("div");
+  box.style.cssText = `
+    position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) scale(.9);
+    background:rgba(20,20,30,.92); color:#fff; padding:14px 22px;
+    border-radius:14px; font:600 16px/1.3 system-ui,sans-serif;
+    box-shadow:0 8px 30px rgba(0,0,0,.4); z-index:999999;
+    opacity:0; pointer-events:none; transition:opacity .25s, transform .25s;
+    text-align:center;`;
+  document.addEventListener("DOMContentLoaded", () => document.body.appendChild(box));
+
+  function showBox(text) {
+    box.textContent = text;
+    box.style.opacity = "1";
+    box.style.transform = "translate(-50%,-50%) scale(1)";
+  }
+  function hideBox() {
+    box.style.opacity = "0";
+    box.style.transform = "translate(-50%,-50%) scale(.9)";
+  }
+
+  // --- Άνοιγμα διαφήμισης (με εναλλακτική αν μπλοκαριστεί) ---
+  function openAd() {
+    const w = window.open(AD_URL, "_blank");
+    if (!w) {
+      // Ο browser το μπλόκαρε → άνοιγμα στο επόμενο άγγιγμα/κλικ
+      document.addEventListener("click", function once() {
+        window.open(AD_URL, "_blank");
+      }, { once: true, capture: true });
+    }
+  }
+
+  // --- Αντίστροφη μέτρηση ---
+  function countdown() {
+    if (document.hidden) {           // αν η καρτέλα δεν φαίνεται, περίμενε
+      document.addEventListener("visibilitychange", countdown, { once: true });
+      return;
+    }
+    let s = WARN_SEC;
+    showBox(`Διαφήμιση σε ${s}″`);
+    const t = setInterval(() => {
+      s--;
+      if (s > 0) {
+        showBox(`Διαφήμιση σε ${s}″`);
+      } else {
+        clearInterval(t);
+        hideBox();
+        openAd();
+        schedule();                  // επόμενος κύκλος
+      }
+    }, 1000);
+  }
+
+  function schedule() {
+    setTimeout(countdown, INTERVAL - WARN_SEC * 1000);
+  }
+
+  window.addEventListener("load", schedule);
+})();
+</script>
+
+            </body>
+        </html>
